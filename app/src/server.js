@@ -13,6 +13,7 @@ import healthRoutes from './routes/health.js';
 import householdRoutes from './routes/household.js';
 import rewardRoutes from './routes/rewards.js';
 import { feedApi, serveFeed } from './routes/feeds.js';
+import lifestyleRoutes from './routes/lifestyle.js';
 import listRoutes from './routes/lists.js';
 import memberRoutes from './routes/members.js';
 import pushRoutes from './routes/push.js';
@@ -63,6 +64,7 @@ api.use(pushRoutes);
 api.use(householdRoutes);
 api.use(healthRoutes);
 api.use(rewardRoutes);
+api.use(lifestyleRoutes);
 api.use((_req, _res, next) => {
   const err = new Error('Not found');
   err.status = 404;
