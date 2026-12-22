@@ -417,9 +417,9 @@ async function renderLifestylePage() {
       const reading=h('input',{type:'number',min:0,max:1440,step:1,value:daily.reading_minutes??''});
       const status=h('p',{'aria-live':'polite',class:'muted'});
       const save=h('button',{class:'btn primary',onclick:async()=>{
-        if(!water.checkValidity()||!reading.checkValidity()||water.value===''||reading.value===''){status.textContent='Enter valid daily totals.';return;}
+        if(!water.checkValidity()||!reading.checkValidity()){status.textContent='Enter valid daily totals.';return;}
         save.disabled=true;day.disabled=true;
-        try{await put('/lifestyle/daily/'+encodeURIComponent(date),{water_ml:Number(water.value),reading_minutes:Number(reading.value)});status.textContent='Saved to your account.';}
+        try{await put('/lifestyle/daily/'+encodeURIComponent(date),{water_ml:water.value===''?null:Number(water.value),reading_minutes:reading.value===''?null:Number(reading.value)});status.textContent='Saved to your account.';await loadReview();}
         catch(e){status.textContent=e.message;}
         finally{save.disabled=false;day.disabled=false;}
       }},'Save daily totals');
@@ -429,7 +429,7 @@ async function renderLifestylePage() {
       const wellbeingSave=h('button',{class:'btn primary',onclick:async()=>{
         if(!sleep.checkValidity()){wellbeingStatus.textContent='Enter sleep in minutes, between 0 and 1440.';return;}
         wellbeingSave.disabled=true;
-        try{await put('/lifestyle/wellbeing/'+encodeURIComponent(date),{sleep_minutes:sleep.value===''?null:Number(sleep.value),mood:mood.value===''?null:Number(mood.value)});wellbeingStatus.textContent='Private check-in saved.';}
+        try{await put('/lifestyle/wellbeing/'+encodeURIComponent(date),{sleep_minutes:sleep.value===''?null:Number(sleep.value),mood:mood.value===''?null:Number(mood.value)});wellbeingStatus.textContent='Private check-in saved.';await loadReview();}
         catch(e){wellbeingStatus.textContent=e.message;}
         finally{wellbeingSave.disabled=false;}
       }},'Save check-in');
@@ -440,8 +440,8 @@ async function renderLifestylePage() {
       const draw=()=>{
         waterMeter.value=Math.max(0,Math.min(goals.water_ml||2000,Number(water.value)||0));
         readingMeter.value=Math.max(0,Math.min(goals.reading_minutes||20,Number(reading.value)||0));
-        waterLabel.textContent=(water.value||0)+' ml logged';
-        readingLabel.textContent=(reading.value||0)+' minutes logged';
+        waterLabel.textContent=water.value===''?'Not recorded':water.value+' ml logged';
+        readingLabel.textContent=reading.value===''?'Not recorded':reading.value+' minutes logged';
       };
       const adjust=(input,delta,max)=>{input.value=Math.max(0,Math.min(max,(Number(input.value)||0)+delta));draw();status.textContent='Unsaved changes';};
       for(const input of [water,reading])input.addEventListener('input',()=>{draw();status.textContent='Unsaved changes';});
