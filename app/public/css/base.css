@@ -1,36 +1,36 @@
 :root {
-  --bg: #faf6f0;
+  --bg: #f5f4ef;
   --surface: #ffffff;
-  --surface-2: #f4eee6;
-  --ink: #2a241f;
-  --ink-2: #5d544c;
-  --muted: #8f857b;
-  --line: #ebe3d8;
-  --accent: #e0763b;
+  --surface-2: #e9eee7;
+  --ink: #243b32;
+  --ink-2: #465d53;
+  --muted: #596c62;
+  --line: #dce4da;
+  --accent: #386b55;
   --accent-ink: #ffffff;
-  --accent-soft: #fde9dc;
+  --accent-soft: #e0ede3;
   --danger: #c9463d;
   --ok: #3e9b5c;
   --shadow: 0 1px 2px rgba(60, 40, 20, 0.06), 0 6px 20px rgba(60, 40, 20, 0.06);
   --shadow-lg: 0 20px 60px rgba(40, 25, 10, 0.25);
-  --radius: 14px;
-  --radius-s: 9px;
+  --radius: 18px;
+  --radius-s: 12px;
   --font: ui-rounded, 'SF Pro Rounded', 'Nunito', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: #161412;
-    --surface: #211e1b;
-    --surface-2: #2a2622;
-    --ink: #f3ece4;
-    --ink-2: #cfc5ba;
-    --muted: #9a8f84;
-    --line: #36312c;
-    --accent: #f08a50;
-    --accent-ink: #1b1410;
-    --accent-soft: #3d2a1e;
+    --bg: #151d19;
+    --surface: #202c25;
+    --surface-2: #29382f;
+    --ink: #eef4ee;
+    --ink-2: #c5d5c9;
+    --muted: #a8bcae;
+    --line: #3c4c42;
+    --accent: #9bc7a9;
+    --accent-ink: #14251b;
+    --accent-soft: #304b39;
     --danger: #ef6b61;
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 20px rgba(0, 0, 0, 0.25);
     color-scheme: dark;
@@ -38,16 +38,16 @@
 }
 
 :root[data-theme='dark'] {
-  --bg: #161412;
-  --surface: #211e1b;
-  --surface-2: #2a2622;
-  --ink: #f3ece4;
-  --ink-2: #cfc5ba;
-  --muted: #9a8f84;
-  --line: #36312c;
-  --accent: #f08a50;
-  --accent-ink: #1b1410;
-  --accent-soft: #3d2a1e;
+  --bg: #151d19;
+  --surface: #202c25;
+  --surface-2: #29382f;
+  --ink: #eef4ee;
+  --ink-2: #c5d5c9;
+  --muted: #a8bcae;
+  --line: #3c4c42;
+  --accent: #9bc7a9;
+  --accent-ink: #14251b;
+  --accent-soft: #304b39;
   --danger: #ef6b61;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 20px rgba(0, 0, 0, 0.25);
   color-scheme: dark;
@@ -663,4 +663,13 @@ hr.sep {
   border-top: 1px solid var(--line);
   margin: 4px 0;
   width: 100%;
+}
+
+/* DayNest: accessible motion and touch targets */
+@media (pointer: coarse) {
+  .btn, .icon-btn { min-height: 44px; }
+  .icon-btn { min-width: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
