@@ -428,6 +428,41 @@ async function renderLifestylePage() {
   };
   day.addEventListener('change',refresh);
   await refresh();
+
+  const habitsRoot=h('section',{class:'card stack'});
+  add(main,habitsRoot);
+  let habitVersion=0;
+  const loadHabits=async()=>{
+    const token=++habitVersion,date=day.value;
+    add(clear(habitsRoot),h('h2',{},'My habits'),h('p',{},'Loading…'));
+    try{
+      const {habits}=await get('/lifestyle/habits/'+encodeURIComponent(date));
+      if(token!==habitVersion)return;
+      const name=h('input',{type:'text',maxlength:100,placeholder:'New daily habit','aria-label':'New habit name'});
+      const create=h('button',{class:'btn primary',onclick:async()=>{
+        if(!name.value.trim())return;
+        create.disabled=true;
+        try{await post('/lifestyle/habits',{name:name.value.trim()});await loadHabits();}
+        catch(e){toast(e.message,'error');create.disabled=false;}
+      }},'Add habit');
+      add(clear(habitsRoot),h('h2',{},'My habits'),h('div',{class:'row wrap'},name,create),h('p',{class:'muted'},'Last seven days · check off at your own pace.'),
+        ...habits.map(habit=>{
+          const done=habit.completed.includes(date);
+          const toggle=h('button',{class:'btn', 'aria-pressed':String(done),onclick:async()=>{
+            toggle.disabled=true;
+            try{await put('/lifestyle/habits/'+habit.id+'/'+date,{done:!done});await loadHabits();}
+            catch(e){toast(e.message,'error');toggle.disabled=false;}
+          }},done?'Completed · Undo':'Mark complete');
+          return h('div',{class:'card stack'},h('strong',{},habit.name),h('div',{class:'row wrap'},...Array.from({length:7},(_,i)=>{
+            const d=ymd(addDays(parseYmd(date),i-6)),checked=habit.completed.includes(d);
+            return h('span',{class:'chip'+(checked?' on':''),title:d+' '+(checked?'completed':'not recorded')},d.slice(8)+' '+(checked?'✓':'–'));
+          })),toggle);
+        }));
+    }catch(e){if(token===habitVersion)add(clear(habitsRoot),h('h2',{},'My habits'),h('p',{},e.message),h('button',{class:'btn',onclick:loadHabits},'Retry'));}
+  };
+  day.addEventListener('change',loadHabits);
+  await loadHabits();
+
 }
 
 // --- Routing ----------------------------------------------------------------
