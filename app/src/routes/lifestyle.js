@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { one } from '../db.js';
+import { one, many, query } from '../db.js';
 import { requireUser } from '../lib/auth.js';
 import { httpError } from '../lib/security.js';
 const router = Router();
@@ -21,5 +21,25 @@ router.put('/lifestyle/daily/:day', async (req,res) => {
  if (!Number.isInteger(water_ml)||water_ml<0||water_ml>20000||!Number.isInteger(reading_minutes)||reading_minutes<0||reading_minutes>1440) throw httpError(400,'Invalid daily totals');
  const daily=await one('INSERT INTO daynest_daily(user_id,day,water_ml,reading_minutes) VALUES ($1,$2,$3,$4) ON CONFLICT(user_id,day) DO UPDATE SET water_ml=EXCLUDED.water_ml,reading_minutes=EXCLUDED.reading_minutes RETURNING day,water_ml,reading_minutes',[req.user.id,day,water_ml,reading_minutes]);
  res.json({daily});
+});
+router.get('/lifestyle/habits/:day', async(req,res)=>{
+ const day=dayOf(req.params.day);
+ const habits=await many(`SELECT h.id,h.name, ARRAY(SELECT d.day::text FROM daynest_habit_days d WHERE d.user_id=h.user_id AND d.habit_id=h.id AND d.day BETWEEN $2::date-6 AND $2::date ORDER BY d.day) AS completed FROM daynest_habits h WHERE h.user_id=$1 ORDER BY h.created_at`,[req.user.id,day]);
+ res.json({habits});
+});
+router.post('/lifestyle/habits',async(req,res)=>{
+ const name=typeof req.body?.name==='string'?req.body.name.trim():'';
+ if(!name||name.length>100)throw httpError(400,'Enter a habit name of 1–100 characters.');
+ const habit=await one('INSERT INTO daynest_habits(user_id,name) VALUES($1,$2) RETURNING id,name',[req.user.id,name]);
+ res.status(201).json({habit});
+});
+router.put('/lifestyle/habits/:id/:day',async(req,res)=>{
+ const day=dayOf(req.params.day),id=req.params.id;
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)||typeof req.body?.done!=='boolean')throw httpError(400,'Invalid completion');
+ const habit=await one('SELECT id FROM daynest_habits WHERE user_id=$1 AND id=$2',[req.user.id,id]);
+ if(!habit)throw httpError(404,'Habit not found');
+ if(req.body.done)await query('INSERT INTO daynest_habit_days(user_id,habit_id,day) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',[req.user.id,id,day]);
+ else await query('DELETE FROM daynest_habit_days WHERE user_id=$1 AND habit_id=$2 AND day=$3',[req.user.id,id,day]);
+ res.json({ok:true});
 });
 export default router;
