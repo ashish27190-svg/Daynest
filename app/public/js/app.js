@@ -55,17 +55,18 @@ const app = {
 };
 
 function currentTab() {
-  return (location.hash.slice(1).split(/[/?]/)[0] || 'calendar').toLowerCase();
+  return (location.hash.slice(1).split(/[/?]/)[0] || 'today').toLowerCase();
 }
 
 function renderChrome() {
   const tab = currentTab();
   add(clear(topbar),
-    h('a', { class: 'brand', href: '#calendar' }, h('span', { class: 'brand-mark' }, '◐'), 'Hearth'),
+    h('a', { class: 'brand', href: '#today' }, h('span', { class: 'brand-mark' }, '◐'), 'DayNest'),
     h(
       'nav',
       { class: 'tabs' },
       [
+        ['today', 'Today'],
         ['calendar', 'Calendar'],
         ['chores', 'Chores'],
         ['lists', 'Lists'],
@@ -367,6 +368,38 @@ async function renderChoresPage() {
   pageRefresh = refresh;
 }
 
+
+async function renderTodayPage() {
+  const root = h('div', { class: 'stack' });
+  const schedule = h('section', { class: 'card stack' });
+  const summary = h('section', { class: 'card stack' });
+  const refresh = async () => {
+    const now = new Date();
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const end = addDays(start, 1);
+    const ctx = eventContext(refresh);
+    add(clear(schedule), h('h2', {}, "Today's schedule"), h('p', { class: 'muted' }, 'Loading…'));
+    try {
+      const { events } = await get(`/events?from=${encodeURIComponent(start.toISOString())}&to=${encodeURIComponent(end.toISOString())}`);
+      const visible = events.filter(ev => ctx.calendarsById.get(ev.calendarId)?.visible);
+      const list = dayEvents(visible, now);
+      add(clear(schedule), h('div', { class: 'row wrap gap' }, h('h2', { class: 'grow' }, "Today's schedule"), h('button', { class: 'btn primary', onclick: () => openEventEditor({ ...ctx, date: now }) }, '+ Event')),
+        list.length ? h('div', { class: 'agenda-list' }, list.map(ev => eventCard(ev, { ...ctx, now, onEvent: e => openEventDetails(e, ctx) }))) : h('p', { class: 'muted' }, 'Nothing planned today.'));
+    } catch (err) {
+      add(clear(schedule), h('h2', {}, "Today's schedule"), h('p', { class: 'error-text' }, err.message), h('button', { class: 'btn', onclick: refresh }, 'Retry'));
+    }
+  };
+  add(summary, h('h2', {}, 'Family essentials'), h('div', { class: 'row wrap gap' },
+    h('a', { class: 'btn', href: '#chores' }, 'Chores & rewards'),
+    h('a', { class: 'btn', href: '#lists' }, 'Lists & groceries'),
+    h('a', { class: 'btn', href: '#meals' }, 'Meal planner'),
+    h('a', { class: 'btn', href: '#calendar' }, 'Full calendar')));
+  add(root, h('div', { class: 'card stack' }, h('p', { class: 'muted' }, fmtDate(new Date())), h('h1', {}, 'Hello, ' + state.user.name), h('p', {}, 'Better days. Together.')), schedule, summary);
+  add(clear(main), root);
+  pageRefresh = refresh;
+  await refresh();
+}
+
 // --- Routing ----------------------------------------------------------------
 
 let pageRefresh = null;
@@ -376,7 +409,8 @@ function route() {
   renderChrome();
   const [path, query = ''] = location.hash.slice(1).split('?');
   const [tab, section] = path.split('/');
-  if (tab === 'chores') renderChoresPage();
+  if (!tab || tab === 'today') renderTodayPage();
+  else if (tab === 'chores') renderChoresPage();
   else if (tab === 'lists') renderListsPage(clear(main), app).then((refresh) => (pageRefresh = refresh));
   else if (tab === 'meals') renderMealsPage(clear(main), app).then((refresh) => (pageRefresh = refresh));
   else if (tab === 'settings') renderSettings(clear(main), app, section, new URLSearchParams(query));
