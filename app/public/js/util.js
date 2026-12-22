@@ -10,6 +10,7 @@ export function h(tag, attrs = {}, ...children) {
         else el.style[prop] = v;
       }
     }
+    else if (key === 'value' && tag === 'textarea') el.value = String(value);
     else if (key === 'dataset') Object.assign(el.dataset, value);
     else if (key.startsWith('on') && typeof value === 'function') el.addEventListener(key.slice(2), value);
     else if (key in el && typeof value !== 'string') el[key] = value;
