@@ -4,11 +4,12 @@ import {setTimeout as delay} from 'node:timers/promises';
 const base='http://localhost:3000';
 const server=spawn(process.execPath,['src/server.js'],{stdio:'inherit'});
 async function call(path,method='GET',body,cookie='',expected=200){
- const res=await fetch(base+'/api'+path,{method,headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest',Origin:base,Cookie:cookie},body:body===undefined?undefined:JSON.stringify(body)});
+ const res=await fetch(base+'/api'+path,{method,headers:{'Content-Type':'application/json','X-Requested-With':'fetch',Origin:base,Cookie:cookie},body:body===undefined?undefined:JSON.stringify(body)});
  const data=await res.json();assert.equal(res.status,expected,method+' '+path+' '+JSON.stringify(data));return {data,cookie:res.headers.get('set-cookie')?.split(';')[0]};
 }
 try{
  let ready=false;for(let i=0;i<60;i++){try{if((await fetch(base+'/healthz')).ok){ready=true;break;}}catch{}await delay(500);}assert.ok(ready);
+ const csrf=await fetch(base+'/api/auth/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:'csrf@example.test',name:'CSRF',password:'test-only-password-123'})});assert.equal(csrf.status,403);
  const a=await call('/auth/register','POST',{email:'alpha@example.test',name:'Alpha',password:'test-only-password-123'},'',201);
  assert.ok(a.cookie);assert.equal(a.data.user.isAdmin,true);
  await call('/auth/register','POST',{email:'closed@example.test',name:'Closed',password:'test-only-password-123'},'',403);
