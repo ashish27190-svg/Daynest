@@ -1,0 +1,1 @@
+CREATE TABLE daynest_weekly_reset (user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE, week_start date NOT NULL CHECK (extract(isodow from week_start)=1), wins text NOT NULL DEFAULT '', adjustment text NOT NULL DEFAULT '', priority text NOT NULL DEFAULT '', PRIMARY KEY(user_id,week_start));
