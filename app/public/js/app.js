@@ -395,7 +395,7 @@ async function renderTodayPage() {
     h('a', { class: 'btn', href: '#lists' }, 'Lists & groceries'),
     h('a', { class: 'btn', href: '#meals' }, 'Meal planner'),
     h('a', { class: 'btn', href: '#calendar' }, 'Full calendar')));
-  add(root, h('div', { class: 'card stack' }, h('p', { class: 'muted' }, fmtDate(new Date())), h('h1', {}, 'Hello, ' + state.user.name), h('p', {}, 'Better days. Together.')), schedule, summary);
+  add(root, h('div', { class: 'card stack' }, h('p', { class: 'muted' }, fmtDate(new Date())), h('h1', {}, 'Hello, ' + state.user.name), h('p', {}, 'Better days. Together.')), quickAddBar(() => ({ ...eventContext(refresh), onChange: refresh }), extra => openEventEditor({ ...eventContext(refresh), ...extra })), schedule, summary);
   add(clear(main), root);
   pageRefresh = refresh;
   await refresh();
