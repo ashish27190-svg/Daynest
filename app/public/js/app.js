@@ -518,7 +518,27 @@ async function renderLifestylePage() {
     }catch(e){if(token===reviewVersion)add(clear(review),h('p',{},e.message),h('button',{class:'btn',onclick:loadReview},'Retry'));}
   };
   day.addEventListener('change',loadReview);
-  await Promise.all([refresh(),loadHabits(),loadReview()]);
+  const resetRoot=h('section',{class:'card stack'});
+  add(main,resetRoot);
+  let resetVersion=0;
+  const loadReset=async()=>{
+    const token=++resetVersion,selected=parseYmd(day.value),week=ymd(addDays(selected,-((selected.getDay()+6)%7)));
+    add(clear(resetRoot),h('h2',{},'Weekly reset'),h('p',{},'Loading…'));
+    try{
+      const {reset}=await get('/lifestyle/reset/'+week);
+      if(token!==resetVersion)return;
+      const fields=['wins','adjustment','priority'].map(key=>h('textarea',{rows:3,maxlength:2000,value:reset[key]}));
+      const status=h('p',{'aria-live':'polite'});
+      const save=h('button',{class:'btn primary',onclick:async()=>{
+        save.disabled=true;
+        try{await put('/lifestyle/reset/'+week,{wins:fields[0].value,adjustment:fields[1].value,priority:fields[2].value});status.textContent='Weekly reset saved privately.';}
+        catch(e){status.textContent=e.message;}finally{save.disabled=false;}
+      }},'Save weekly reset');
+      add(clear(resetRoot),h('h2',{},'Weekly reset'),h('p',{class:'muted'},'Week starting '+week+' · private reflection'),...['What went well?','What would you change?','What matters most this week?'].map((label,i)=>h('label',{class:'field'},label,fields[i])),save,status);
+    }catch(e){if(token===resetVersion)add(clear(resetRoot),h('p',{},e.message),h('button',{class:'btn',onclick:loadReset},'Retry weekly reset'));}
+  };
+  day.addEventListener('change',loadReset);
+  await Promise.all([refresh(),loadHabits(),loadReview(),loadReset()]);
 
 }
 
