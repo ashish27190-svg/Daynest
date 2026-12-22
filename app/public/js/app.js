@@ -476,6 +476,8 @@ async function renderLifestylePage() {
       add(clear(habitsRoot),h('h2',{},'My habits'),h('div',{class:'row wrap'},name,create),h('p',{class:'muted'},'Last 12 weeks · check off at your own pace.'),
         ...habits.map(habit=>{
           const done=habit.completed.includes(date);
+          const scheduleDays=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((label,i)=>{const input=h('input',{type:'checkbox',checked:habit.weekdays.includes(i)});return {input,label:h('label',{class:'row'},input,label)};});
+          const schedule=h('div',{class:'row wrap'},...scheduleDays.map(x=>x.label),h('button',{class:'btn',onclick:async()=>{try{await put('/lifestyle/habits/'+habit.id+'/schedule',{weekdays:scheduleDays.flatMap((x,i)=>x.input.checked?[i]:[])});await loadHabits();}catch(e){toast(e.message,'error');}}},'Save schedule'));
           const edit=h('input',{type:'text',value:habit.name,maxlength:100,'aria-label':'Habit name'});
           const manage=async(archived)=>{try{await patch('/lifestyle/habits/'+habit.id,{name:edit.value.trim(),archived});await loadHabits();}catch(e){toast(e.message,'error');}};
           const toggle=h('button',{class:'btn', 'aria-pressed':String(done),onclick:async()=>{
@@ -486,7 +488,7 @@ async function renderLifestylePage() {
           return h('div',{class:'card stack'},h('strong',{},habit.name+(habit.archived_at?' · Archived':'')),edit,h('div',{class:'row wrap'},h('button',{class:'btn',onclick:()=>manage(Boolean(habit.archived_at))},'Save name'),h('button',{class:'btn',onclick:()=>manage(!habit.archived_at)},habit.archived_at?'Restore':'Archive')),h('div',{class:'dn-habit-heatmap',role:'img','aria-label':habit.completed.length+' recorded completions in the last 84 days'},...Array.from({length:84},(_,i)=>{
             const d=ymd(addDays(parseYmd(date),i-83)),checked=habit.completed.includes(d);
             return h('span',{class:'dn-habit-cell'+(checked?' done':''),title:d+' '+(checked?'completed':'not recorded'),'aria-hidden':'true'});
-          })),h('small',{class:'muted'},habit.completed.length+' recorded days · blank means not recorded'),habit.archived_at?null:toggle);
+          })),h('small',{class:'muted'},habit.completed.length+' recorded days · blank means not recorded'),habit.archived_at?null:schedule,habit.archived_at?null:h('small',{class:'muted'},habit.weekdays.includes(parseYmd(date).getDay())?'Scheduled today':'Optional today'),habit.archived_at?null:toggle);
         }));
     }catch(e){if(token===habitVersion)add(clear(habitsRoot),h('h2',{},'My habits'),h('p',{},e.message),h('button',{class:'btn',onclick:loadHabits},'Retry'));}
   };
@@ -538,7 +540,25 @@ async function renderLifestylePage() {
     }catch(e){if(token===resetVersion)add(clear(resetRoot),h('p',{},e.message),h('button',{class:'btn',onclick:loadReset},'Retry weekly reset'));}
   };
   day.addEventListener('change',loadReset);
-  await Promise.all([refresh(),loadHabits(),loadReview(),loadReset()]);
+  const personal=h('section',{class:'card stack'});add(main,personal);
+  let personalVersion=0;
+  const loadPersonal=async()=>{
+    const token=++personalVersion,date=day.value;
+    add(clear(personal),h('p',{},'Loading personal planner…'));
+    try{
+      const [journal,vision,year]=await Promise.all([get('/lifestyle/journal/'+date),get('/lifestyle/vision'),get('/lifestyle/year/'+date)]);
+      if(token!==personalVersion)return;
+      const entry=h('textarea',{rows:6,maxlength:20000,value:journal.body,'aria-label':'Private journal'});
+      const status=h('p',{'aria-live':'polite'});
+      const save=h('button',{class:'btn primary',onclick:async()=>{save.disabled=true;try{await put('/lifestyle/journal/'+date,{body:entry.value});status.textContent='Journal saved privately.';}catch(e){status.textContent=e.message;}finally{save.disabled=false;}}},'Save journal');
+      const title=h('input',{maxlength:150,placeholder:'A goal or dream','aria-label':'Vision title'});
+      const detail=h('textarea',{maxlength:2000,rows:2,placeholder:'Why it matters'});
+      const create=h('button',{class:'btn',onclick:async()=>{if(!title.value.trim())return;create.disabled=true;try{await post('/lifestyle/vision',{title:title.value.trim(),detail:detail.value});await loadPersonal();}catch(e){toast(e.message,'error');create.disabled=false;}}},'Add vision goal');
+      add(clear(personal),h('h2',{},'Private journal'),h('p',{class:'muted'},date),entry,save,status,h('h2',{},'Vision board'),h('div',{class:'dn-lifestyle-grid'},...vision.items.map(item=>h('article',{class:'dn-lifestyle-tile'},h('strong',{},item.title),h('p',{},item.detail),h('button',{class:'btn',onclick:async()=>{try{await patch('/lifestyle/vision/'+item.id,{done:!item.done});await loadPersonal();}catch(e){toast(e.message,'error');}}},item.done?'Achieved · reopen':'Mark achieved')))),title,detail,create,h('h2',{},'Annual progress · '+date.slice(0,4)),h('p',{class:'muted'},'Recorded days, not a compliance score.'),...Array.from({length:12},(_,i)=>{const m=year.months.find(x=>x.month===i+1);return h('div',{class:'card stack'},h('strong',{},new Date(2000,i,1).toLocaleString(undefined,{month:'long'})),h('p',{},m?'Hydration: '+m.water_days+' days · Reading: '+m.reading_minutes+' min · Sleep: '+m.sleep_days+' days':'No records'));}));
+    }catch(e){if(token===personalVersion)add(clear(personal),h('p',{},e.message),h('button',{class:'btn',onclick:loadPersonal},'Retry personal planner'));}
+  };
+  day.addEventListener('change',loadPersonal);
+  await Promise.all([refresh(),loadHabits(),loadReview(),loadReset(),loadPersonal()]);
 
 }
 
