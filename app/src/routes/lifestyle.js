@@ -12,13 +12,13 @@ function dayOf(value) {
 }
 router.get('/lifestyle/daily/:day', async (req,res) => {
  const day=dayOf(req.params.day);
- const daily=await one('SELECT day,water_ml,reading_minutes,sleep_minutes,mood FROM daynest_daily WHERE user_id=$1 AND day=$2',[req.user.id,day]);
- res.json({daily:daily || {day,water_ml:0,reading_minutes:0,sleep_minutes:null,mood:null}});
+ const daily=await one('SELECT day::text AS day,water_ml,reading_minutes,sleep_minutes,mood FROM daynest_daily WHERE user_id=$1 AND day=$2',[req.user.id,day]);
+ res.json({daily:daily || {day,water_ml:null,reading_minutes:null,sleep_minutes:null,mood:null}});
 });
 router.put('/lifestyle/daily/:day', async (req,res) => {
  const day=dayOf(req.params.day);
  const {water_ml,reading_minutes}=req.body || {};
- if (!Number.isInteger(water_ml)||water_ml<0||water_ml>20000||!Number.isInteger(reading_minutes)||reading_minutes<0||reading_minutes>1440) throw httpError(400,'Invalid daily totals');
+ if (!(water_ml===null||(Number.isInteger(water_ml)&&water_ml>=0&&water_ml<=20000))||!(reading_minutes===null||(Number.isInteger(reading_minutes)&&reading_minutes>=0&&reading_minutes<=1440))) throw httpError(400,'Invalid daily totals');
  const daily=await one('INSERT INTO daynest_daily(user_id,day,water_ml,reading_minutes) VALUES ($1,$2,$3,$4) ON CONFLICT(user_id,day) DO UPDATE SET water_ml=EXCLUDED.water_ml,reading_minutes=EXCLUDED.reading_minutes RETURNING day,water_ml,reading_minutes',[req.user.id,day,water_ml,reading_minutes]);
  res.json({daily});
 });
@@ -62,7 +62,7 @@ router.put('/lifestyle/goals',async(req,res)=>{
 });
 router.get('/lifestyle/week/:day',async(req,res)=>{
  const day=dayOf(req.params.day);
- const days=await many('SELECT day,water_ml,reading_minutes,sleep_minutes,mood FROM daynest_daily WHERE user_id=$1 AND day BETWEEN $2::date-6 AND $2::date ORDER BY day',[req.user.id,day]);
+ const days=await many('SELECT day::text AS day,water_ml,reading_minutes,sleep_minutes,mood FROM daynest_daily WHERE user_id=$1 AND day BETWEEN $2::date-6 AND $2::date ORDER BY day',[req.user.id,day]);
  res.json({days});
 });
 router.patch('/lifestyle/habits/:id',async(req,res)=>{
