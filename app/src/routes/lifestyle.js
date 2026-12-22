@@ -36,7 +36,7 @@ router.post('/lifestyle/habits',async(req,res)=>{
 router.put('/lifestyle/habits/:id/:day',async(req,res)=>{
  const day=dayOf(req.params.day),id=req.params.id;
  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)||typeof req.body?.done!=='boolean')throw httpError(400,'Invalid completion');
- const habit=await one('SELECT id FROM daynest_habits WHERE user_id=$1 AND id=$2',[req.user.id,id]);
+ const habit=await one('SELECT id FROM daynest_habits WHERE user_id=$1 AND id=$2 AND archived_at IS NULL',[req.user.id,id]);
  if(!habit)throw httpError(404,'Habit not found');
  if(req.body.done)await query('INSERT INTO daynest_habit_days(user_id,habit_id,day) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',[req.user.id,id,day]);
  else await query('DELETE FROM daynest_habit_days WHERE user_id=$1 AND habit_id=$2 AND day=$3',[req.user.id,id,day]);
