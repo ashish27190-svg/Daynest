@@ -24,7 +24,7 @@ router.put('/lifestyle/daily/:day', async (req,res) => {
 });
 router.get('/lifestyle/habits/:day', async(req,res)=>{
  const day=dayOf(req.params.day);
- const habits=await many(`SELECT h.id,h.name,h.archived_at, ARRAY(SELECT d.day::text FROM daynest_habit_days d WHERE d.user_id=h.user_id AND d.habit_id=h.id AND d.day BETWEEN $2::date-83 AND $2::date ORDER BY d.day) AS completed FROM daynest_habits h WHERE h.user_id=$1 ORDER BY h.archived_at NULLS FIRST,h.created_at`,[req.user.id,day]);
+ const habits=await many(`SELECT h.id,h.name,h.archived_at,h.weekdays, ARRAY(SELECT d.day::text FROM daynest_habit_days d WHERE d.user_id=h.user_id AND d.habit_id=h.id AND d.day BETWEEN $2::date-83 AND $2::date ORDER BY d.day) AS completed FROM daynest_habits h WHERE h.user_id=$1 ORDER BY h.archived_at NULLS FIRST,h.created_at`,[req.user.id,day]);
  res.json({habits});
 });
 router.post('/lifestyle/habits',async(req,res)=>{
@@ -86,4 +86,11 @@ router.put('/lifestyle/reset/:day',async(req,res)=>{
  const reset=await one('INSERT INTO daynest_weekly_reset(user_id,week_start,wins,adjustment,priority) VALUES($1,$2,$3,$4,$5) ON CONFLICT(user_id,week_start) DO UPDATE SET wins=EXCLUDED.wins,adjustment=EXCLUDED.adjustment,priority=EXCLUDED.priority RETURNING wins,adjustment,priority',[req.user.id,day,wins,adjustment,priority]);
  res.json({reset});
 });
+router.get('/lifestyle/journal/:day',async(req,res)=>{const day=dayOf(req.params.day);res.json({body:(await one('SELECT body FROM daynest_journal WHERE user_id=$1 AND day=$2',[req.user.id,day]))?.body||''});});
+router.put('/lifestyle/journal/:day',async(req,res)=>{const day=dayOf(req.params.day),body=req.body?.body;if(typeof body!=='string'||body.length>20000)throw httpError(400,'Invalid journal');await query('INSERT INTO daynest_journal(user_id,day,body) VALUES($1,$2,$3) ON CONFLICT(user_id,day) DO UPDATE SET body=EXCLUDED.body',[req.user.id,day,body]);res.json({ok:true});});
+router.get('/lifestyle/vision',async(req,res)=>res.json({items:await many('SELECT id,title,detail,done FROM daynest_vision WHERE user_id=$1 ORDER BY done,title',[req.user.id])}));
+router.post('/lifestyle/vision',async(req,res)=>{const {title,detail}=req.body||{};if(typeof title!=='string'||!title.trim()||title.length>150||typeof detail!=='string'||detail.length>2000)throw httpError(400,'Invalid vision goal');res.status(201).json({item:await one('INSERT INTO daynest_vision(user_id,title,detail) VALUES($1,$2,$3) RETURNING id,title,detail,done',[req.user.id,title.trim(),detail])});});
+router.patch('/lifestyle/vision/:id',async(req,res)=>{if(!/^[0-9a-f-]{36}$/i.test(req.params.id)||typeof req.body?.done!=='boolean')throw httpError(400,'Invalid goal');const item=await one('UPDATE daynest_vision SET done=$3 WHERE user_id=$1 AND id=$2 RETURNING id,title,detail,done',[req.user.id,req.params.id,req.body.done]);if(!item)throw httpError(404,'Goal not found');res.json({item});});
+router.get('/lifestyle/year/:day',async(req,res)=>{const day=dayOf(req.params.day);res.json({months:await many("SELECT extract(month from day)::int AS month,count(water_ml)::int AS water_days,count(reading_minutes)::int AS reading_days,coalesce(sum(reading_minutes),0)::int AS reading_minutes,count(sleep_minutes)::int AS sleep_days FROM daynest_daily WHERE user_id=$1 AND day>=date_trunc('year',$2::date) AND day<date_trunc('year',$2::date)+interval '1 year' GROUP BY 1 ORDER BY 1",[req.user.id,day])});});
+router.put('/lifestyle/habits/:id/schedule',async(req,res)=>{const id=req.params.id,days=req.body?.weekdays;if(!/^[0-9a-f-]{36}$/i.test(id)||!Array.isArray(days)||!days.length||days.length>7||new Set(days).size!==days.length||!days.every(d=>Number.isInteger(d)&&d>=0&&d<=6))throw httpError(400,'Invalid schedule');const habit=await one('UPDATE daynest_habits SET weekdays=$3 WHERE user_id=$1 AND id=$2 RETURNING id,weekdays',[req.user.id,id,days]);if(!habit)throw httpError(404,'Habit not found');res.json({habit});});
 export default router;
