@@ -473,7 +473,7 @@ async function renderLifestylePage() {
         try{await post('/lifestyle/habits',{name:name.value.trim()});await loadHabits();}
         catch(e){toast(e.message,'error');create.disabled=false;}
       }},'Add habit');
-      add(clear(habitsRoot),h('h2',{},'My habits'),h('div',{class:'row wrap'},name,create),h('p',{class:'muted'},'Last seven days · check off at your own pace.'),
+      add(clear(habitsRoot),h('h2',{},'My habits'),h('div',{class:'row wrap'},name,create),h('p',{class:'muted'},'Last 12 weeks · check off at your own pace.'),
         ...habits.map(habit=>{
           const done=habit.completed.includes(date);
           const edit=h('input',{type:'text',value:habit.name,maxlength:100,'aria-label':'Habit name'});
@@ -483,10 +483,10 @@ async function renderLifestylePage() {
             try{await put('/lifestyle/habits/'+habit.id+'/'+date,{done:!done});await loadHabits();}
             catch(e){toast(e.message,'error');toggle.disabled=false;}
           }},done?'Completed · Undo':'Mark complete');
-          return h('div',{class:'card stack'},h('strong',{},habit.name+(habit.archived_at?' · Archived':'')),edit,h('div',{class:'row wrap'},h('button',{class:'btn',onclick:()=>manage(Boolean(habit.archived_at))},'Save name'),h('button',{class:'btn',onclick:()=>manage(!habit.archived_at)},habit.archived_at?'Restore':'Archive')),h('div',{class:'row wrap'},...Array.from({length:7},(_,i)=>{
-            const d=ymd(addDays(parseYmd(date),i-6)),checked=habit.completed.includes(d);
-            return h('span',{class:'chip'+(checked?' on':''),title:d+' '+(checked?'completed':'not recorded')},d.slice(8)+' '+(checked?'✓':'–'));
-          })),habit.archived_at?null:toggle);
+          return h('div',{class:'card stack'},h('strong',{},habit.name+(habit.archived_at?' · Archived':'')),edit,h('div',{class:'row wrap'},h('button',{class:'btn',onclick:()=>manage(Boolean(habit.archived_at))},'Save name'),h('button',{class:'btn',onclick:()=>manage(!habit.archived_at)},habit.archived_at?'Restore':'Archive')),h('div',{class:'dn-habit-heatmap',role:'img','aria-label':habit.completed.length+' recorded completions in the last 84 days'},...Array.from({length:84},(_,i)=>{
+            const d=ymd(addDays(parseYmd(date),i-83)),checked=habit.completed.includes(d);
+            return h('span',{class:'dn-habit-cell'+(checked?' done':''),title:d+' '+(checked?'completed':'not recorded'),'aria-hidden':'true'});
+          })),h('small',{class:'muted'},habit.completed.length+' recorded days · blank means not recorded'),habit.archived_at?null:toggle);
         }));
     }catch(e){if(token===habitVersion)add(clear(habitsRoot),h('h2',{},'My habits'),h('p',{},e.message),h('button',{class:'btn',onclick:loadHabits},'Retry'));}
   };
