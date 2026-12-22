@@ -437,9 +437,14 @@ async function renderLifestylePage() {
       const waterMeter=h('progress',{class:'dn-water-meter',max:goals.water_ml||2000,value:Math.min(goals.water_ml||2000,daily.water_ml),'aria-label':'Water progress'});
       const readingMeter=h('progress',{class:'dn-reading-meter',max:goals.reading_minutes||20,value:Math.min(goals.reading_minutes||20,daily.reading_minutes),'aria-label':'Reading progress'});
       const waterLabel=h('strong',{}),readingLabel=h('strong',{});
+      const glassFill=h('div',{class:'dn-glass-fill'});
+      const glass=h('div',{class:'dn-glass','aria-hidden':'true'},glassFill);
+      const shelf=h('div',{class:'dn-bookshelf','aria-hidden':'true'},...Array.from({length:10},(_,i)=>h('span',{class:'dn-book',style:{height:(32+(i%3)*7)+'px'}})));
       const draw=()=>{
         waterMeter.value=Math.max(0,Math.min(goals.water_ml||2000,Number(water.value)||0));
         readingMeter.value=Math.max(0,Math.min(goals.reading_minutes||20,Number(reading.value)||0));
+        glassFill.style.height=(100*waterMeter.value/waterMeter.max)+'%';
+        [...shelf.children].forEach((book,i)=>book.classList.toggle('filled',i<Math.floor(10*readingMeter.value/readingMeter.max)));
         waterLabel.textContent=water.value===''?'Not recorded':water.value+' ml logged';
         readingLabel.textContent=reading.value===''?'Not recorded':reading.value+' minutes logged';
       };
@@ -447,8 +452,8 @@ async function renderLifestylePage() {
       for(const input of [water,reading])input.addEventListener('input',()=>{draw();status.textContent='Unsaved changes';});
       draw();
       add(clear(root),day,h('div',{class:'dn-lifestyle-grid'},
-        h('section',{class:'dn-lifestyle-tile'},h('h2',{},'Hydration'),waterLabel,waterMeter,h('small',{class:'muted'},goals.water_ml?'Your goal: '+goals.water_ml+' ml':'Illustrative reference: 2,000 ml'),h('label',{class:'field'},'Water (ml)',water),h('div',{class:'row wrap'},h('button',{class:'btn',onclick:()=>adjust(water,-250,20000)},'−250 ml'),h('button',{class:'btn',onclick:()=>adjust(water,250,20000)},'+250 ml'),h('button',{class:'btn',onclick:()=>adjust(water,500,20000)},'+500 ml'))),
-        h('section',{class:'dn-lifestyle-tile'},h('h2',{},'Reading'),readingLabel,readingMeter,h('small',{class:'muted'},goals.reading_minutes?'Your goal: '+goals.reading_minutes+' minutes':'Illustrative reference: 20 minutes'),h('label',{class:'field'},'Reading (minutes)',reading),h('div',{class:'row wrap'},h('button',{class:'btn',onclick:()=>adjust(reading,-10,1440)},'−10 min'),h('button',{class:'btn',onclick:()=>adjust(reading,10,1440)},'+10 min'),h('button',{class:'btn',onclick:()=>adjust(reading,20,1440)},'+20 min')))),save,status,wellbeing);
+        h('section',{class:'dn-lifestyle-tile'},h('h2',{},'Hydration'),glass,waterLabel,waterMeter,h('small',{class:'muted'},goals.water_ml?'Your goal: '+goals.water_ml+' ml':'Illustrative reference: 2,000 ml'),h('label',{class:'field'},'Water (ml)',water),h('div',{class:'row wrap'},h('button',{class:'btn',onclick:()=>adjust(water,-250,20000)},'−250 ml'),h('button',{class:'btn',onclick:()=>adjust(water,250,20000)},'+250 ml'),h('button',{class:'btn',onclick:()=>adjust(water,500,20000)},'+500 ml'))),
+        h('section',{class:'dn-lifestyle-tile'},h('h2',{},'Reading'),shelf,readingLabel,readingMeter,h('small',{class:'muted'},goals.reading_minutes?'Your goal: '+goals.reading_minutes+' minutes':'Illustrative reference: 20 minutes'),h('label',{class:'field'},'Reading (minutes)',reading),h('div',{class:'row wrap'},h('button',{class:'btn',onclick:()=>adjust(reading,-10,1440)},'−10 min'),h('button',{class:'btn',onclick:()=>adjust(reading,10,1440)},'+10 min'),h('button',{class:'btn',onclick:()=>adjust(reading,20,1440)},'+20 min')))),save,status,wellbeing);
     }catch(e){if(token===version)add(clear(root),day,h('p',{class:'error-text'},e.message),h('button',{class:'btn',onclick:refresh},'Retry'));}
   };
   day.addEventListener('change',refresh);
