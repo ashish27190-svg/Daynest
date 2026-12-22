@@ -49,4 +49,20 @@ router.put('/lifestyle/wellbeing/:day',async(req,res)=>{
  const daily=await one('INSERT INTO daynest_daily(user_id,day,sleep_minutes,mood) VALUES($1,$2,$3,$4) ON CONFLICT(user_id,day) DO UPDATE SET sleep_minutes=EXCLUDED.sleep_minutes,mood=EXCLUDED.mood RETURNING day,sleep_minutes,mood',[req.user.id,day,sleep_minutes,mood]);
  res.json({daily});
 });
+router.get('/lifestyle/goals',async(req,res)=>{
+ const goals=await one('SELECT water_ml,reading_minutes FROM daynest_goals WHERE user_id=$1',[req.user.id]);
+ res.json({goals:goals||{water_ml:null,reading_minutes:null}});
+});
+router.put('/lifestyle/goals',async(req,res)=>{
+ const {water_ml,reading_minutes}=req.body||{};
+ const valid=(v,max)=>v===null||(Number.isInteger(v)&&v>=1&&v<=max);
+ if(!valid(water_ml,20000)||!valid(reading_minutes,1440))throw httpError(400,'Invalid goal');
+ const goals=await one('INSERT INTO daynest_goals(user_id,water_ml,reading_minutes) VALUES($1,$2,$3) ON CONFLICT(user_id) DO UPDATE SET water_ml=EXCLUDED.water_ml,reading_minutes=EXCLUDED.reading_minutes RETURNING water_ml,reading_minutes',[req.user.id,water_ml,reading_minutes]);
+ res.json({goals});
+});
+router.get('/lifestyle/week/:day',async(req,res)=>{
+ const day=dayOf(req.params.day);
+ const days=await many('SELECT day,water_ml,reading_minutes,sleep_minutes,mood FROM daynest_daily WHERE user_id=$1 AND day BETWEEN $2::date-6 AND $2::date ORDER BY day',[req.user.id,day]);
+ res.json({days});
+});
 export default router;
