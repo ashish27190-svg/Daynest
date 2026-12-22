@@ -73,7 +73,7 @@ function describeDraft(d, ctx) {
 export function quickAddBar(getCtx, openEditor) {
   const input = h('input', { type: 'text', class: 'quick-input', placeholder: 'Quick add: “Soccer Tue 5pm @Sam”', autocomplete: 'off', enterkeyhint: 'done' });
   const preview = h('div', { class: 'quick-preview', hidden: true });
-  const more = h('button', { class: 'btn ghost', type: 'button', hidden: true }, 'More options');
+  const more = h('button', { class: 'btn ghost', type: 'button', hidden: true }, 'Review & save');
   let draft = null;
   const parse = () => {
     const ctx = getCtx();
@@ -97,28 +97,9 @@ export function quickAddBar(getCtx, openEditor) {
         e.preventDefault();
         parse();
         if (!draft) return;
-        const ctx = getCtx();
-        const calendarId = draft.calendarId || ctx.defaultCalendarId;
-        if (!calendarId) return toast('You have no calendar you can add to.', 'error');
-        const body = {
-          calendarId,
-          title: draft.title,
-          allDay: draft.allDay,
-          start: draft.allDay ? ymd(draft.start) : draft.start.toISOString(),
-          end: draft.allDay ? ymd(draft.end) : draft.end.toISOString(),
-          tzid: localZone(),
-          location: draft.location,
-          rrule: draft.rrule,
-        };
-        try {
-          await post('/events', body);
-          toast(`Added “${draft.title}”`);
-          input.value = '';
-          parse();
-          ctx.onChange?.(draft.start);
-        } catch (err) {
-          toast(err.message, 'error');
-        }
+        openEditor({ draft });
+        input.value = '';
+        parse();
       },
     },
     h('span', { class: 'quick-icon', 'aria-hidden': 'true' }, '＋'),
