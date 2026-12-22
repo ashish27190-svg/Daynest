@@ -1415,3 +1415,10 @@
 .health-dot.bad {
   background: var(--danger);
 }
+
+/* DayNest lifestyle cards */
+.dn-lifestyle-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:16px; }
+.dn-lifestyle-tile { display:grid; gap:12px; padding:20px; border:1px solid currentColor; border-radius:18px; }
+.dn-lifestyle-tile progress { width:100%; height:18px; accent-color:#56876a; }
+.dn-lifestyle-tile .dn-water-meter { accent-color:#4387a3; }
+.dn-lifestyle-tile .btn { min-height:44px; }
