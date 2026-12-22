@@ -423,12 +423,24 @@ async function renderLifestylePage() {
         catch(e){status.textContent=e.message;}
         finally{save.disabled=false;day.disabled=false;}
       }},'Save daily totals');
-      add(clear(root),day,h('label',{class:'field'},'Water (ml)',water),h('label',{class:'field'},'Reading (minutes)',reading),save,status);
+      const waterMeter=h('progress',{class:'dn-water-meter',max:2000,value:Math.min(2000,daily.water_ml),'aria-label':'Water against illustrative 2 litre reference'});
+      const readingMeter=h('progress',{class:'dn-reading-meter',max:20,value:Math.min(20,daily.reading_minutes),'aria-label':'Reading against 20 minute reference'});
+      const waterLabel=h('strong',{}),readingLabel=h('strong',{});
+      const draw=()=>{
+        waterMeter.value=Math.max(0,Math.min(2000,Number(water.value)||0));
+        readingMeter.value=Math.max(0,Math.min(20,Number(reading.value)||0));
+        waterLabel.textContent=(water.value||0)+' ml logged';
+        readingLabel.textContent=(reading.value||0)+' minutes logged';
+      };
+      const adjust=(input,delta,max)=>{input.value=Math.max(0,Math.min(max,(Number(input.value)||0)+delta));draw();status.textContent='Unsaved changes';};
+      for(const input of [water,reading])input.addEventListener('input',()=>{draw();status.textContent='Unsaved changes';});
+      draw();
+      add(clear(root),day,h('div',{class:'dn-lifestyle-grid'},
+        h('section',{class:'dn-lifestyle-tile'},h('h2',{},'Hydration'),waterLabel,waterMeter,h('small',{class:'muted'},'Visual reference: 2,000 ml, not a prescribed target'),h('label',{class:'field'},'Water (ml)',water),h('div',{class:'row wrap'},h('button',{class:'btn',onclick:()=>adjust(water,-250,20000)},'−250 ml'),h('button',{class:'btn',onclick:()=>adjust(water,250,20000)},'+250 ml'),h('button',{class:'btn',onclick:()=>adjust(water,500,20000)},'+500 ml'))),
+        h('section',{class:'dn-lifestyle-tile'},h('h2',{},'Reading'),readingLabel,readingMeter,h('small',{class:'muted'},'Visual reference: 20 minutes'),h('label',{class:'field'},'Reading (minutes)',reading),h('div',{class:'row wrap'},h('button',{class:'btn',onclick:()=>adjust(reading,-10,1440)},'−10 min'),h('button',{class:'btn',onclick:()=>adjust(reading,10,1440)},'+10 min'),h('button',{class:'btn',onclick:()=>adjust(reading,20,1440)},'+20 min')))),save,status);
     }catch(e){if(token===version)add(clear(root),day,h('p',{class:'error-text'},e.message),h('button',{class:'btn',onclick:refresh},'Retry'));}
   };
   day.addEventListener('change',refresh);
-  await refresh();
-
   const habitsRoot=h('section',{class:'card stack'});
   add(main,habitsRoot);
   let habitVersion=0;
@@ -461,7 +473,7 @@ async function renderLifestylePage() {
     }catch(e){if(token===habitVersion)add(clear(habitsRoot),h('h2',{},'My habits'),h('p',{},e.message),h('button',{class:'btn',onclick:loadHabits},'Retry'));}
   };
   day.addEventListener('change',loadHabits);
-  await loadHabits();
+  await Promise.all([refresh(),loadHabits()]);
 
 }
 
