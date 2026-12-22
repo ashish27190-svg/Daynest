@@ -1431,3 +1431,10 @@
 }
 .dn-lifestyle-grid > *, .dn-lifestyle-tile { min-width:0; }
 .dn-lifestyle-tile input, .dn-lifestyle-tile select { max-width:100%; }
+
+.dn-glass {position:relative; width:76px; height:100px; margin:8px auto; border:2px solid #4387a3; border-top:0; border-radius:5px 5px 22px 22px; overflow:hidden; background:var(--surface-2);}
+.dn-glass-fill {position:absolute; bottom:0; left:0; right:0; background:linear-gradient(180deg,#8bd0e3,#4387a3); transition:height .35s ease;}
+.dn-bookshelf {display:flex; align-items:flex-end; justify-content:center; gap:4px; height:116px; padding:12px 4px; border-bottom:4px solid var(--line);}
+.dn-book {flex:0 1 14px; border-radius:3px 3px 1px 1px; background:var(--surface-2); border:1px solid var(--line); transition:background .25s ease;}
+.dn-book.filled {background:#56876a; border-color:#56876a;}
+@media(prefers-reduced-motion:reduce){.dn-glass-fill,.dn-book{transition:none;}}
