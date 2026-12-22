@@ -12,8 +12,8 @@ function dayOf(value) {
 }
 router.get('/lifestyle/daily/:day', async (req,res) => {
  const day=dayOf(req.params.day);
- const daily=await one('SELECT day,water_ml,reading_minutes FROM daynest_daily WHERE user_id=$1 AND day=$2',[req.user.id,day]);
- res.json({daily:daily || {day,water_ml:0,reading_minutes:0}});
+ const daily=await one('SELECT day,water_ml,reading_minutes,sleep_minutes,mood FROM daynest_daily WHERE user_id=$1 AND day=$2',[req.user.id,day]);
+ res.json({daily:daily || {day,water_ml:0,reading_minutes:0,sleep_minutes:null,mood:null}});
 });
 router.put('/lifestyle/daily/:day', async (req,res) => {
  const day=dayOf(req.params.day);
@@ -41,5 +41,12 @@ router.put('/lifestyle/habits/:id/:day',async(req,res)=>{
  if(req.body.done)await query('INSERT INTO daynest_habit_days(user_id,habit_id,day) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',[req.user.id,id,day]);
  else await query('DELETE FROM daynest_habit_days WHERE user_id=$1 AND habit_id=$2 AND day=$3',[req.user.id,id,day]);
  res.json({ok:true});
+});
+router.put('/lifestyle/wellbeing/:day',async(req,res)=>{
+ const day=dayOf(req.params.day);
+ const {sleep_minutes,mood}=req.body||{};
+ if(!(sleep_minutes===null||(Number.isInteger(sleep_minutes)&&sleep_minutes>=0&&sleep_minutes<=1440))||!(mood===null||(Number.isInteger(mood)&&mood>=1&&mood<=5)))throw httpError(400,'Invalid sleep or mood value');
+ const daily=await one('INSERT INTO daynest_daily(user_id,day,sleep_minutes,mood) VALUES($1,$2,$3,$4) ON CONFLICT(user_id,day) DO UPDATE SET sleep_minutes=EXCLUDED.sleep_minutes,mood=EXCLUDED.mood RETURNING day,sleep_minutes,mood',[req.user.id,day,sleep_minutes,mood]);
+ res.json({daily});
 });
 export default router;
