@@ -24,7 +24,7 @@ router.put('/lifestyle/daily/:day', async (req,res) => {
 });
 router.get('/lifestyle/habits/:day', async(req,res)=>{
  const day=dayOf(req.params.day);
- const habits=await many(`SELECT h.id,h.name, ARRAY(SELECT d.day::text FROM daynest_habit_days d WHERE d.user_id=h.user_id AND d.habit_id=h.id AND d.day BETWEEN $2::date-6 AND $2::date ORDER BY d.day) AS completed FROM daynest_habits h WHERE h.user_id=$1 ORDER BY h.created_at`,[req.user.id,day]);
+ const habits=await many(`SELECT h.id,h.name,h.archived_at, ARRAY(SELECT d.day::text FROM daynest_habit_days d WHERE d.user_id=h.user_id AND d.habit_id=h.id AND d.day BETWEEN $2::date-6 AND $2::date ORDER BY d.day) AS completed FROM daynest_habits h WHERE h.user_id=$1 ORDER BY h.archived_at NULLS FIRST,h.created_at`,[req.user.id,day]);
  res.json({habits});
 });
 router.post('/lifestyle/habits',async(req,res)=>{
@@ -64,5 +64,14 @@ router.get('/lifestyle/week/:day',async(req,res)=>{
  const day=dayOf(req.params.day);
  const days=await many('SELECT day,water_ml,reading_minutes,sleep_minutes,mood FROM daynest_daily WHERE user_id=$1 AND day BETWEEN $2::date-6 AND $2::date ORDER BY day',[req.user.id,day]);
  res.json({days});
+});
+router.patch('/lifestyle/habits/:id',async(req,res)=>{
+ const id=req.params.id;
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))throw httpError(400,'Invalid habit');
+ const {name,archived}=req.body||{};
+ if(typeof name!=='string'||!name.trim()||name.trim().length>100||typeof archived!=='boolean')throw httpError(400,'Invalid habit settings');
+ const habit=await one('UPDATE daynest_habits SET name=$3,archived_at=CASE WHEN $4 THEN COALESCE(archived_at,now()) ELSE NULL END WHERE user_id=$1 AND id=$2 RETURNING id,name,archived_at',[req.user.id,id,name.trim(),archived]);
+ if(!habit)throw httpError(404,'Habit not found');
+ res.json({habit});
 });
 export default router;
