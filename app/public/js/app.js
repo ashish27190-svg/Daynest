@@ -1,4 +1,4 @@
-import { get, post, put } from './api.js';
+import { get, post, put, patch } from './api.js';
 import { drawCountdowns, moveEvent, openSearch, quickAddBar } from './calendar-extras.js';
 import { dayEvents, eventCard, renderCalendar, shiftDate, viewRange, viewTitle } from './calendar-view.js';
 import { openChoreEditor, openRewards, renderChoreBoard, toggleItem } from './chores.js';
@@ -413,8 +413,8 @@ async function renderLifestylePage() {
     try {
       const [{daily},{goals}]=await Promise.all([get('/lifestyle/daily/'+encodeURIComponent(date)),get('/lifestyle/goals')]);
       if(token!==version)return;
-      const water=h('input',{type:'number',min:0,max:20000,step:1,value:daily.water_ml});
-      const reading=h('input',{type:'number',min:0,max:1440,step:1,value:daily.reading_minutes});
+      const water=h('input',{type:'number',min:0,max:20000,step:1,value:daily.water_ml??''});
+      const reading=h('input',{type:'number',min:0,max:1440,step:1,value:daily.reading_minutes??''});
       const status=h('p',{'aria-live':'polite',class:'muted'});
       const save=h('button',{class:'btn primary',onclick:async()=>{
         if(!water.checkValidity()||!reading.checkValidity()||water.value===''||reading.value===''){status.textContent='Enter valid daily totals.';return;}
@@ -471,15 +471,17 @@ async function renderLifestylePage() {
       add(clear(habitsRoot),h('h2',{},'My habits'),h('div',{class:'row wrap'},name,create),h('p',{class:'muted'},'Last seven days · check off at your own pace.'),
         ...habits.map(habit=>{
           const done=habit.completed.includes(date);
+          const edit=h('input',{type:'text',value:habit.name,maxlength:100,'aria-label':'Habit name'});
+          const manage=async(archived)=>{try{await patch('/lifestyle/habits/'+habit.id,{name:edit.value.trim(),archived});await loadHabits();}catch(e){toast(e.message,'error');}};
           const toggle=h('button',{class:'btn', 'aria-pressed':String(done),onclick:async()=>{
             toggle.disabled=true;
             try{await put('/lifestyle/habits/'+habit.id+'/'+date,{done:!done});await loadHabits();}
             catch(e){toast(e.message,'error');toggle.disabled=false;}
           }},done?'Completed · Undo':'Mark complete');
-          return h('div',{class:'card stack'},h('strong',{},habit.name),h('div',{class:'row wrap'},...Array.from({length:7},(_,i)=>{
+          return h('div',{class:'card stack'},h('strong',{},habit.name+(habit.archived_at?' · Archived':'')),edit,h('div',{class:'row wrap'},h('button',{class:'btn',onclick:()=>manage(Boolean(habit.archived_at))},'Save name'),h('button',{class:'btn',onclick:()=>manage(!habit.archived_at)},habit.archived_at?'Restore':'Archive')),h('div',{class:'row wrap'},...Array.from({length:7},(_,i)=>{
             const d=ymd(addDays(parseYmd(date),i-6)),checked=habit.completed.includes(d);
             return h('span',{class:'chip'+(checked?' on':''),title:d+' '+(checked?'completed':'not recorded')},d.slice(8)+' '+(checked?'✓':'–'));
-          })),toggle);
+          })),habit.archived_at?null:toggle);
         }));
     }catch(e){if(token===habitVersion)add(clear(habitsRoot),h('h2',{},'My habits'),h('p',{},e.message),h('button',{class:'btn',onclick:loadHabits},'Retry'));}
   };
@@ -506,7 +508,7 @@ async function renderLifestylePage() {
       add(clear(review),h('h2',{},'Personal goals'),h('label',{class:'field'},'Water goal (ml)',waterGoal),h('label',{class:'field'},'Reading goal (minutes)',readingGoal),save,status,h('h2',{},'Last seven days'),
         ...Array.from({length:7},(_,i)=>{
           const d=ymd(addDays(parseYmd(date),i-6)),record=days.find(x=>x.day===d);
-          return h('div',{class:'card stack'},h('strong',{},d),h('p',{},record?'Water: '+record.water_ml+' ml · Reading: '+record.reading_minutes+' min':'No daily record'),record?h('p',{class:'muted'},'Sleep: '+(record.sleep_minutes===null?'Not recorded':record.sleep_minutes+' min')+' · Mood: '+(record.mood??'Not recorded')):null);
+          return h('div',{class:'card stack'},h('strong',{},d),h('p',{},record?'Water: '+(record.water_ml===null?'Not recorded':record.water_ml+' ml')+' · Reading: '+(record.reading_minutes===null?'Not recorded':record.reading_minutes+' min'):'No daily record'),record?h('p',{class:'muted'},'Sleep: '+(record.sleep_minutes===null?'Not recorded':record.sleep_minutes+' min')+' · Mood: '+(record.mood??'Not recorded')):null);
         }));
     }catch(e){if(token===reviewVersion)add(clear(review),h('p',{},e.message),h('button',{class:'btn',onclick:loadReview},'Retry'));}
   };
