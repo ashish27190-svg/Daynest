@@ -35,10 +35,25 @@ try{
  await call('/lifestyle/habits/'+h.id,'PATCH',{name:'Read daily',archived:false},a.cookie);
  await call('/lifestyle/habits/'+h.id+'/'+day,'PUT',{done:false},a.cookie);
  assert.deepEqual((await call('/lifestyle/habits/'+day,'GET',undefined,a.cookie)).data.habits[0].completed,[]);
+ await call('/lifestyle/habits/'+h.id+'/schedule','PUT',{weekdays:[1,3,5]},a.cookie);
+ assert.deepEqual((await call('/lifestyle/habits/'+day,'GET',undefined,a.cookie)).data.habits[0].weekdays,[1,3,5]);
+ await call('/lifestyle/habits/'+h.id+'/schedule','PUT',{weekdays:[1]},b.cookie,404);
+ await call('/lifestyle/journal/'+day,'PUT',{body:'Synthetic private reflection'},a.cookie);
+ assert.equal((await call('/lifestyle/journal/'+day,'GET',undefined,a.cookie)).data.body,'Synthetic private reflection');
+ assert.equal((await call('/lifestyle/journal/'+day,'GET',undefined,b.cookie)).data.body,'');
+ const v=(await call('/lifestyle/vision','POST',{title:'Test goal',detail:'Synthetic'},a.cookie,201)).data.item;
+ await call('/lifestyle/vision/'+v.id,'PATCH',{done:true},b.cookie,404);
+ await call('/lifestyle/vision/'+v.id,'PATCH',{done:true},a.cookie);
+ assert.equal((await call('/lifestyle/vision','GET',undefined,a.cookie)).data.items[0].done,true);
+ assert.deepEqual((await call('/lifestyle/vision','GET',undefined,b.cookie)).data.items,[]);
+ await call('/lifestyle/reset/2026-12-21','PUT',{wins:'Test',adjustment:'Test',priority:'Test'},a.cookie);
+ assert.equal((await call('/lifestyle/reset/2026-12-21','GET',undefined,b.cookie)).data.reset.wins,'');
+ assert.equal((await call('/lifestyle/year/'+day,'GET',undefined,a.cookie)).data.months[0].water_days,1);
+ assert.deepEqual((await call('/lifestyle/year/'+day,'GET',undefined,b.cookie)).data.months,[]);
  const display=(await call('/displays','POST',{name:'Test wall display',settings:{allowEditing:false}},a.cookie,201)).data;
  const headers={Authorization:'Display '+display.token};
  assert.equal((await fetch(base+'/api/display/session',{headers})).status,200);
- for(const path of [daily,'/lifestyle/goals','/lifestyle/week/'+day,'/lifestyle/habits/'+day]){
+ for(const path of [daily,'/lifestyle/goals','/lifestyle/week/'+day,'/lifestyle/habits/'+day,'/lifestyle/journal/'+day,'/lifestyle/vision','/lifestyle/year/'+day,'/lifestyle/reset/2026-12-21']){
    assert.equal((await fetch(base+'/api'+path,{headers})).status,403,'Display must not read '+path);
  }
  await call('/displays/'+display.display.id,'DELETE',undefined,a.cookie);
