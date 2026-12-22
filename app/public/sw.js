@@ -1,6 +1,6 @@
 // Hearth service worker: makes the app installable and lets it open instantly (or offline)
 // from a cached app shell. API data is never cached, so nothing private is stored here.
-const CACHE = 'hearth-shell-v2';
+const CACHE = 'daynest-shell-v3';
 const SHELL = [
   '/',
   '/login',
@@ -35,7 +35,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && (k.startsWith('hearth-shell-') || k.startsWith('daynest-shell-'))).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -44,7 +44,7 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== location.origin) return;
-  if (url.pathname.startsWith('/api/') || url.pathname === '/healthz') return;
+  if (!SHELL.includes(url.pathname) || url.search) return;
 
   // Network first so updates show up immediately; fall back to the cached copy when offline.
   event.respondWith(
@@ -72,10 +72,10 @@ self.addEventListener('push', (event) => {
   try {
     data = event.data ? event.data.json() : {};
   } catch {
-    data = { title: 'Hearth', body: event.data?.text() };
+    data = { title: 'DayNest', body: event.data?.text() };
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || 'Hearth', {
+    self.registration.showNotification(data.title || 'DayNest', {
       body: data.body || '',
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',
