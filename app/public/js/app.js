@@ -67,6 +67,7 @@ function renderChrome() {
       { class: 'tabs' },
       [
         ['today', 'Today'],
+        ['lifestyle', 'Lifestyle'],
         ['calendar', 'Calendar'],
         ['chores', 'Chores'],
         ['lists', 'Lists'],
@@ -400,6 +401,35 @@ async function renderTodayPage() {
   await refresh();
 }
 
+
+async function renderLifestylePage() {
+  const root = h('section', { class: 'card stack' });
+  add(clear(main), h('h1', {}, 'My lifestyle'), h('p', {class:'muted'}, 'Private daily records. Not shown on family displays.'), root);
+  const day = h('input', {type:'date', value:ymd(new Date()), 'aria-label':'Record date'});
+  let version=0;
+  const refresh=async()=>{
+    const token=++version, date=day.value;
+    add(clear(root), day, h('p',{},'Loading…'));
+    try {
+      const {daily}=await get('/lifestyle/daily/'+encodeURIComponent(date));
+      if(token!==version)return;
+      const water=h('input',{type:'number',min:0,max:20000,step:1,value:daily.water_ml});
+      const reading=h('input',{type:'number',min:0,max:1440,step:1,value:daily.reading_minutes});
+      const status=h('p',{'aria-live':'polite',class:'muted'});
+      const save=h('button',{class:'btn primary',onclick:async()=>{
+        if(!water.checkValidity()||!reading.checkValidity()||water.value===''||reading.value===''){status.textContent='Enter valid daily totals.';return;}
+        save.disabled=true;day.disabled=true;
+        try{await put('/lifestyle/daily/'+encodeURIComponent(date),{water_ml:Number(water.value),reading_minutes:Number(reading.value)});status.textContent='Saved to your account.';}
+        catch(e){status.textContent=e.message;}
+        finally{save.disabled=false;day.disabled=false;}
+      }},'Save daily totals');
+      add(clear(root),day,h('label',{class:'field'},'Water (ml)',water),h('label',{class:'field'},'Reading (minutes)',reading),save,status);
+    }catch(e){if(token===version)add(clear(root),day,h('p',{class:'error-text'},e.message),h('button',{class:'btn',onclick:refresh},'Retry'));}
+  };
+  day.addEventListener('change',refresh);
+  await refresh();
+}
+
 // --- Routing ----------------------------------------------------------------
 
 let pageRefresh = null;
@@ -410,6 +440,7 @@ function route() {
   const [path, query = ''] = location.hash.slice(1).split('?');
   const [tab, section] = path.split('/');
   if (!tab || tab === 'today') renderTodayPage();
+  else if (tab === 'lifestyle') renderLifestylePage();
   else if (tab === 'chores') renderChoresPage();
   else if (tab === 'lists') renderListsPage(clear(main), app).then((refresh) => (pageRefresh = refresh));
   else if (tab === 'meals') renderMealsPage(clear(main), app).then((refresh) => (pageRefresh = refresh));
