@@ -74,4 +74,16 @@ router.patch('/lifestyle/habits/:id',async(req,res)=>{
  if(!habit)throw httpError(404,'Habit not found');
  res.json({habit});
 });
+function weekStart(value){const day=dayOf(value);if(new Date(day+'T00:00:00Z').getUTCDay()!==1)throw httpError(400,'Choose a Monday');return day;}
+router.get('/lifestyle/reset/:day',async(req,res)=>{
+ const day=weekStart(req.params.day);
+ const reset=await one('SELECT wins,adjustment,priority FROM daynest_weekly_reset WHERE user_id=$1 AND week_start=$2',[req.user.id,day]);
+ res.json({reset:reset||{wins:'',adjustment:'',priority:''}});
+});
+router.put('/lifestyle/reset/:day',async(req,res)=>{
+ const day=weekStart(req.params.day),{wins,adjustment,priority}=req.body||{};
+ if(![wins,adjustment,priority].every(v=>typeof v==='string'&&v.length<=2000))throw httpError(400,'Each reflection must be at most 2000 characters');
+ const reset=await one('INSERT INTO daynest_weekly_reset(user_id,week_start,wins,adjustment,priority) VALUES($1,$2,$3,$4,$5) ON CONFLICT(user_id,week_start) DO UPDATE SET wins=EXCLUDED.wins,adjustment=EXCLUDED.adjustment,priority=EXCLUDED.priority RETURNING wins,adjustment,priority',[req.user.id,day,wins,adjustment,priority]);
+ res.json({reset});
+});
 export default router;
