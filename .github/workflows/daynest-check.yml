@@ -38,6 +38,8 @@ jobs:
           node-version: '22'
       - run: npm ci
       - run: npm audit fix --ignore-scripts
+      - name: Report patched dependency versions
+        run: node -e 'const p=require("./package-lock.json").packages; for(const n of ["body-parser","nodemailer","qs"]) console.log(n,JSON.stringify(p["node_modules/"+n]))'
       - run: npm ci
       - uses: actions/upload-artifact@v4
         with:
