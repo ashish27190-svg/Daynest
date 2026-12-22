@@ -35,5 +35,13 @@ try{
  await call('/lifestyle/habits/'+h.id,'PATCH',{name:'Read daily',archived:false},a.cookie);
  await call('/lifestyle/habits/'+h.id+'/'+day,'PUT',{done:false},a.cookie);
  assert.deepEqual((await call('/lifestyle/habits/'+day,'GET',undefined,a.cookie)).data.habits[0].completed,[]);
+ const display=(await call('/displays','POST',{name:'Test wall display',settings:{allowEditing:false}},a.cookie,201)).data;
+ const headers={Authorization:'Display '+display.token};
+ assert.equal((await fetch(base+'/api/display/session',{headers})).status,200);
+ for(const path of [daily,'/lifestyle/goals','/lifestyle/week/'+day,'/lifestyle/habits/'+day]){
+   assert.equal((await fetch(base+'/api'+path,{headers})).status,403,'Display must not read '+path);
+ }
+ await call('/displays/'+display.display.id,'DELETE',undefined,a.cookie);
+ assert.equal((await fetch(base+'/api/display/session',{headers})).status,401);
  console.log('DayNest functional and privacy smoke checks passed');
 }finally{server.kill('SIGTERM');}
