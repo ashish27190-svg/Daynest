@@ -24,7 +24,7 @@ router.put('/lifestyle/daily/:day', async (req,res) => {
 });
 router.get('/lifestyle/habits/:day', async(req,res)=>{
  const day=dayOf(req.params.day);
- const habits=await many(`SELECT h.id,h.name,h.archived_at, ARRAY(SELECT d.day::text FROM daynest_habit_days d WHERE d.user_id=h.user_id AND d.habit_id=h.id AND d.day BETWEEN $2::date-6 AND $2::date ORDER BY d.day) AS completed FROM daynest_habits h WHERE h.user_id=$1 ORDER BY h.archived_at NULLS FIRST,h.created_at`,[req.user.id,day]);
+ const habits=await many(`SELECT h.id,h.name,h.archived_at, ARRAY(SELECT d.day::text FROM daynest_habit_days d WHERE d.user_id=h.user_id AND d.habit_id=h.id AND d.day BETWEEN $2::date-83 AND $2::date ORDER BY d.day) AS completed FROM daynest_habits h WHERE h.user_id=$1 ORDER BY h.archived_at NULLS FIRST,h.created_at`,[req.user.id,day]);
  res.json({habits});
 });
 router.post('/lifestyle/habits',async(req,res)=>{
