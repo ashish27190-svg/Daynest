@@ -1,0 +1,42 @@
+name: DayNest verification
+on:
+  push:
+    branches: [daynest-v0.2]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: test-only-password
+          POSTGRES_DB: daynest_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: app
+    env:
+      DATABASE_URL: postgres://postgres:test-only-password@localhost:5432/daynest_test
+      APP_SECRET: ci-only-not-a-production-secret-123456789
+      NODE_ENV: test
+      BASE_URL: http://localhost:3000
+      ALLOW_SIGNUP: 'false'
+      COOKIE_SECURE: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: find src public/js -name '*.js' -print0 | xargs -0 -n1 node --check
+      - run: node --input-type=module -e 'import {migrate,pool} from "./src/db.js"; await migrate(); await migrate(); await pool.end();'
+      - run: npm audit --omit=dev --audit-level=high
