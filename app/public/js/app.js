@@ -423,6 +423,17 @@ async function renderLifestylePage() {
         catch(e){status.textContent=e.message;}
         finally{save.disabled=false;day.disabled=false;}
       }},'Save daily totals');
+      const sleep=h('input',{type:'number',min:0,max:1440,step:1,value:daily.sleep_minutes??'',placeholder:'Not recorded'});
+      const mood=h('select',{'aria-label':'Mood'},...[[ '', 'Not recorded'],['1','Very low'],['2','Low'],['3','Okay'],['4','Good'],['5','Very good']].map(([value,label])=>h('option',{value,selected:String(daily.mood??'')===value},label)));
+      const wellbeingStatus=h('p',{'aria-live':'polite',class:'muted'});
+      const wellbeingSave=h('button',{class:'btn primary',onclick:async()=>{
+        if(!sleep.checkValidity()){wellbeingStatus.textContent='Enter sleep in minutes, between 0 and 1440.';return;}
+        wellbeingSave.disabled=true;
+        try{await put('/lifestyle/wellbeing/'+encodeURIComponent(date),{sleep_minutes:sleep.value===''?null:Number(sleep.value),mood:mood.value===''?null:Number(mood.value)});wellbeingStatus.textContent='Private check-in saved.';}
+        catch(e){wellbeingStatus.textContent=e.message;}
+        finally{wellbeingSave.disabled=false;}
+      }},'Save check-in');
+      const wellbeing=h('section',{class:'dn-lifestyle-tile'},h('h2',{},'Sleep & mood'),h('p',{class:'muted'},'Optional private check-in. Leave blank to clear a record.'),h('label',{class:'field'},'Sleep (minutes)',sleep),h('label',{class:'field'},'How are you feeling?',mood),wellbeingSave,wellbeingStatus);
       const waterMeter=h('progress',{class:'dn-water-meter',max:2000,value:Math.min(2000,daily.water_ml),'aria-label':'Water against illustrative 2 litre reference'});
       const readingMeter=h('progress',{class:'dn-reading-meter',max:20,value:Math.min(20,daily.reading_minutes),'aria-label':'Reading against 20 minute reference'});
       const waterLabel=h('strong',{}),readingLabel=h('strong',{});
@@ -437,7 +448,7 @@ async function renderLifestylePage() {
       draw();
       add(clear(root),day,h('div',{class:'dn-lifestyle-grid'},
         h('section',{class:'dn-lifestyle-tile'},h('h2',{},'Hydration'),waterLabel,waterMeter,h('small',{class:'muted'},'Visual reference: 2,000 ml, not a prescribed target'),h('label',{class:'field'},'Water (ml)',water),h('div',{class:'row wrap'},h('button',{class:'btn',onclick:()=>adjust(water,-250,20000)},'−250 ml'),h('button',{class:'btn',onclick:()=>adjust(water,250,20000)},'+250 ml'),h('button',{class:'btn',onclick:()=>adjust(water,500,20000)},'+500 ml'))),
-        h('section',{class:'dn-lifestyle-tile'},h('h2',{},'Reading'),readingLabel,readingMeter,h('small',{class:'muted'},'Visual reference: 20 minutes'),h('label',{class:'field'},'Reading (minutes)',reading),h('div',{class:'row wrap'},h('button',{class:'btn',onclick:()=>adjust(reading,-10,1440)},'−10 min'),h('button',{class:'btn',onclick:()=>adjust(reading,10,1440)},'+10 min'),h('button',{class:'btn',onclick:()=>adjust(reading,20,1440)},'+20 min')))),save,status);
+        h('section',{class:'dn-lifestyle-tile'},h('h2',{},'Reading'),readingLabel,readingMeter,h('small',{class:'muted'},'Visual reference: 20 minutes'),h('label',{class:'field'},'Reading (minutes)',reading),h('div',{class:'row wrap'},h('button',{class:'btn',onclick:()=>adjust(reading,-10,1440)},'−10 min'),h('button',{class:'btn',onclick:()=>adjust(reading,10,1440)},'+10 min'),h('button',{class:'btn',onclick:()=>adjust(reading,20,1440)},'+20 min')))),save,status,wellbeing);
     }catch(e){if(token===version)add(clear(root),day,h('p',{class:'error-text'},e.message),h('button',{class:'btn',onclick:refresh},'Retry'));}
   };
   day.addEventListener('change',refresh);
