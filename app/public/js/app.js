@@ -411,7 +411,7 @@ async function renderLifestylePage() {
     const token=++version, date=day.value;
     add(clear(root), day, h('p',{},'Loading…'));
     try {
-      const {daily}=await get('/lifestyle/daily/'+encodeURIComponent(date));
+      const [{daily},{goals}]=await Promise.all([get('/lifestyle/daily/'+encodeURIComponent(date)),get('/lifestyle/goals')]);
       if(token!==version)return;
       const water=h('input',{type:'number',min:0,max:20000,step:1,value:daily.water_ml});
       const reading=h('input',{type:'number',min:0,max:1440,step:1,value:daily.reading_minutes});
@@ -434,12 +434,12 @@ async function renderLifestylePage() {
         finally{wellbeingSave.disabled=false;}
       }},'Save check-in');
       const wellbeing=h('section',{class:'dn-lifestyle-tile'},h('h2',{},'Sleep & mood'),h('p',{class:'muted'},'Optional private check-in. Leave blank to clear a record.'),h('label',{class:'field'},'Sleep (minutes)',sleep),h('label',{class:'field'},'How are you feeling?',mood),wellbeingSave,wellbeingStatus);
-      const waterMeter=h('progress',{class:'dn-water-meter',max:2000,value:Math.min(2000,daily.water_ml),'aria-label':'Water against illustrative 2 litre reference'});
-      const readingMeter=h('progress',{class:'dn-reading-meter',max:20,value:Math.min(20,daily.reading_minutes),'aria-label':'Reading against 20 minute reference'});
+      const waterMeter=h('progress',{class:'dn-water-meter',max:goals.water_ml||2000,value:Math.min(goals.water_ml||2000,daily.water_ml),'aria-label':'Water progress'});
+      const readingMeter=h('progress',{class:'dn-reading-meter',max:goals.reading_minutes||20,value:Math.min(goals.reading_minutes||20,daily.reading_minutes),'aria-label':'Reading progress'});
       const waterLabel=h('strong',{}),readingLabel=h('strong',{});
       const draw=()=>{
-        waterMeter.value=Math.max(0,Math.min(2000,Number(water.value)||0));
-        readingMeter.value=Math.max(0,Math.min(20,Number(reading.value)||0));
+        waterMeter.value=Math.max(0,Math.min(goals.water_ml||2000,Number(water.value)||0));
+        readingMeter.value=Math.max(0,Math.min(goals.reading_minutes||20,Number(reading.value)||0));
         waterLabel.textContent=(water.value||0)+' ml logged';
         readingLabel.textContent=(reading.value||0)+' minutes logged';
       };
@@ -447,8 +447,8 @@ async function renderLifestylePage() {
       for(const input of [water,reading])input.addEventListener('input',()=>{draw();status.textContent='Unsaved changes';});
       draw();
       add(clear(root),day,h('div',{class:'dn-lifestyle-grid'},
-        h('section',{class:'dn-lifestyle-tile'},h('h2',{},'Hydration'),waterLabel,waterMeter,h('small',{class:'muted'},'Visual reference: 2,000 ml, not a prescribed target'),h('label',{class:'field'},'Water (ml)',water),h('div',{class:'row wrap'},h('button',{class:'btn',onclick:()=>adjust(water,-250,20000)},'−250 ml'),h('button',{class:'btn',onclick:()=>adjust(water,250,20000)},'+250 ml'),h('button',{class:'btn',onclick:()=>adjust(water,500,20000)},'+500 ml'))),
-        h('section',{class:'dn-lifestyle-tile'},h('h2',{},'Reading'),readingLabel,readingMeter,h('small',{class:'muted'},'Visual reference: 20 minutes'),h('label',{class:'field'},'Reading (minutes)',reading),h('div',{class:'row wrap'},h('button',{class:'btn',onclick:()=>adjust(reading,-10,1440)},'−10 min'),h('button',{class:'btn',onclick:()=>adjust(reading,10,1440)},'+10 min'),h('button',{class:'btn',onclick:()=>adjust(reading,20,1440)},'+20 min')))),save,status,wellbeing);
+        h('section',{class:'dn-lifestyle-tile'},h('h2',{},'Hydration'),waterLabel,waterMeter,h('small',{class:'muted'},goals.water_ml?'Your goal: '+goals.water_ml+' ml':'Illustrative reference: 2,000 ml'),h('label',{class:'field'},'Water (ml)',water),h('div',{class:'row wrap'},h('button',{class:'btn',onclick:()=>adjust(water,-250,20000)},'−250 ml'),h('button',{class:'btn',onclick:()=>adjust(water,250,20000)},'+250 ml'),h('button',{class:'btn',onclick:()=>adjust(water,500,20000)},'+500 ml'))),
+        h('section',{class:'dn-lifestyle-tile'},h('h2',{},'Reading'),readingLabel,readingMeter,h('small',{class:'muted'},goals.reading_minutes?'Your goal: '+goals.reading_minutes+' minutes':'Illustrative reference: 20 minutes'),h('label',{class:'field'},'Reading (minutes)',reading),h('div',{class:'row wrap'},h('button',{class:'btn',onclick:()=>adjust(reading,-10,1440)},'−10 min'),h('button',{class:'btn',onclick:()=>adjust(reading,10,1440)},'+10 min'),h('button',{class:'btn',onclick:()=>adjust(reading,20,1440)},'+20 min')))),save,status,wellbeing);
     }catch(e){if(token===version)add(clear(root),day,h('p',{class:'error-text'},e.message),h('button',{class:'btn',onclick:refresh},'Retry'));}
   };
   day.addEventListener('change',refresh);
@@ -484,7 +484,34 @@ async function renderLifestylePage() {
     }catch(e){if(token===habitVersion)add(clear(habitsRoot),h('h2',{},'My habits'),h('p',{},e.message),h('button',{class:'btn',onclick:loadHabits},'Retry'));}
   };
   day.addEventListener('change',loadHabits);
-  await Promise.all([refresh(),loadHabits()]);
+  const review=h('section',{class:'card stack'});
+  add(main,review);
+  let reviewVersion=0;
+  const loadReview=async()=>{
+    const token=++reviewVersion,date=day.value;
+    add(clear(review),h('h2',{},'Weekly review'),h('p',{},'Loading…'));
+    try{
+      const [{days},{goals}]=await Promise.all([get('/lifestyle/week/'+date),get('/lifestyle/goals')]);
+      if(token!==reviewVersion)return;
+      const waterGoal=h('input',{type:'number',min:1,max:20000,value:goals.water_ml??'',placeholder:'Optional'});
+      const readingGoal=h('input',{type:'number',min:1,max:1440,value:goals.reading_minutes??'',placeholder:'Optional'});
+      const status=h('p',{'aria-live':'polite'});
+      const save=h('button',{class:'btn primary',onclick:async()=>{
+        if(!waterGoal.checkValidity()||!readingGoal.checkValidity()){status.textContent='Enter valid goals.';return;}
+        save.disabled=true;
+        try{await put('/lifestyle/goals',{water_ml:waterGoal.value===''?null:Number(waterGoal.value),reading_minutes:readingGoal.value===''?null:Number(readingGoal.value)});status.textContent='Goals saved. Reopen Lifestyle to update meters.';}
+        catch(e){status.textContent=e.message;}
+        finally{save.disabled=false;}
+      }},'Save goals');
+      add(clear(review),h('h2',{},'Personal goals'),h('label',{class:'field'},'Water goal (ml)',waterGoal),h('label',{class:'field'},'Reading goal (minutes)',readingGoal),save,status,h('h2',{},'Last seven days'),
+        ...Array.from({length:7},(_,i)=>{
+          const d=ymd(addDays(parseYmd(date),i-6)),record=days.find(x=>x.day===d);
+          return h('div',{class:'card stack'},h('strong',{},d),h('p',{},record?'Water: '+record.water_ml+' ml · Reading: '+record.reading_minutes+' min':'No daily record'),record?h('p',{class:'muted'},'Sleep: '+(record.sleep_minutes===null?'Not recorded':record.sleep_minutes+' min')+' · Mood: '+(record.mood??'Not recorded')):null);
+        }));
+    }catch(e){if(token===reviewVersion)add(clear(review),h('p',{},e.message),h('button',{class:'btn',onclick:loadReview},'Retry'));}
+  };
+  day.addEventListener('change',loadReview);
+  await Promise.all([refresh(),loadHabits(),loadReview()]);
 
 }
 
