@@ -384,8 +384,14 @@ async function renderTodayPage() {
       const { events } = await get(`/events?from=${encodeURIComponent(start.toISOString())}&to=${encodeURIComponent(end.toISOString())}`);
       const visible = events.filter(ev => ctx.calendarsById.get(ev.calendarId)?.visible);
       const list = dayEvents(visible, now);
+      const span=end-start;
+      const timed=list.filter(ev=>!ev.allDay && Number.isFinite(+ev._start) && Number.isFinite(+ev._end));
+      const rhythm=h('section',{class:'dn-rhythm'},h('h3',{},'Day Rhythm'),h('div',{class:'dn-rhythm-track','aria-hidden':'true'},...timed.map(ev=>{
+        const left=Math.max(0,(ev._start-start)/span*100),right=Math.min(100,(ev._end-start)/span*100);
+        return h('span',{class:'dn-rhythm-block',style:{left:left+'%',width:Math.max(0,right-left)+'%'}});
+      })),h('div',{class:'dn-rhythm-labels','aria-hidden':'true'},...['00:00','06:00','12:00','18:00','24:00'].map(t=>h('span',{},t))),h('p',{class:'muted'},timed.length+' timed events · unmarked time is not necessarily free.'));
       add(clear(schedule), h('div', { class: 'row wrap gap' }, h('h2', { class: 'grow' }, "Today's schedule"), h('button', { class: 'btn primary', onclick: () => openEventEditor({ ...ctx, date: now }) }, '+ Event')),
-        list.length ? h('div', { class: 'agenda-list' }, list.map(ev => eventCard(ev, { ...ctx, now, onEvent: e => openEventDetails(e, ctx) }))) : h('p', { class: 'muted' }, 'Nothing planned today.'));
+        rhythm, list.length ? h('div', { class: 'agenda-list' }, list.map(ev => eventCard(ev, { ...ctx, now, onEvent: e => openEventDetails(e, ctx) }))) : h('p', { class: 'muted' }, 'Nothing planned today.'));
     } catch (err) {
       add(clear(schedule), h('h2', {}, "Today's schedule"), h('p', { class: 'error-text' }, err.message), h('button', { class: 'btn', onclick: refresh }, 'Retry'));
     }
