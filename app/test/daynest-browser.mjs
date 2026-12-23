@@ -49,7 +49,7 @@ try{
   assert.equal(await page.locator('.dn-win').count(),3);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Today horizontal overflow at '+viewport.width);
   await page.screenshot({path:'browser-today-'+viewport.width+'.png',fullPage:true});
-  await page.addScriptTag({path:axePath});
+  await page.evaluate(await (await import('node:fs/promises')).readFile(axePath,'utf8'));
   const audit=await page.evaluate(async()=>await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}}));
   console.log('Today accessibility '+viewport.width,JSON.stringify(audit.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>n.target)}))));
   assert.equal(audit.violations.filter(v=>v.impact==='critical').length,0,'Critical Today accessibility violations');
