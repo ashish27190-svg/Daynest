@@ -1,7 +1,7 @@
 name: DayNest verification
 on:
   push:
-    branches: [daynest-v0.2]
+    branches: [daynest-operations]
   workflow_dispatch:
 permissions:
   contents: read
@@ -49,3 +49,10 @@ jobs:
         with:
           name: daynest-browser-screenshots
           path: app/browser-*.png
+      - name: Synthetic backup and restore
+        run: |
+          docker run --rm --network host -e PGPASSWORD=test-only-password postgres:17 pg_dump -h localhost -U postgres -d daynest_test -Fc > /tmp/daynest-test.dump
+          docker run --rm --network host -e PGPASSWORD=test-only-password postgres:17 createdb -h localhost -U postgres daynest_restore
+          docker run --rm -i --network host -e PGPASSWORD=test-only-password postgres:17 pg_restore -h localhost -U postgres -d daynest_restore --exit-on-error < /tmp/daynest-test.dump
+          node test/daynest-restore.mjs
+          rm /tmp/daynest-test.dump
