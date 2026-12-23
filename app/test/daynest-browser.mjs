@@ -34,6 +34,11 @@ try{
   await page.screenshot({path:'browser-'+viewport.width+'.png',fullPage:true});
   await page.goto(base+'/#today');
   await page.getByRole('heading',{name:"Today's schedule",exact:true}).waitFor();
+  await page.getByRole('heading',{name:'Make today yours.',exact:true}).waitFor();
+  await page.locator('.dn-win').first().waitFor();
+  assert.equal(await page.locator('.dn-win').count(),3);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Today horizontal overflow at '+viewport.width);
+  await page.screenshot({path:'browser-today-'+viewport.width+'.png',fullPage:true});
   await page.locator('.quick-input').fill('Dentist tomorrow at 5pm');
   await page.getByRole('button',{name:'Review & save',exact:true}).click();
   await page.getByPlaceholder('What’s happening?').waitFor();
