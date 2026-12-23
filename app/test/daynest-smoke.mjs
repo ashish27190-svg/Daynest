@@ -61,6 +61,13 @@ try{
  const reward=(await call('/rewards','POST',{title:'Choose a game',cost:2},a.cookie,201)).data.reward;
  assert.equal((await call('/rewards/'+reward.id+'/redeem','POST',{memberId:member.id},a.cookie)).data.balance,1);
  await call('/rewards/'+reward.id+'/redeem','POST',{memberId:member.id},a.cookie,400);
+ await call('/items/'+chore.id+'/complete','POST',{done:true},a.cookie,400);
+ await call('/items/'+chore.id+'/complete','POST',{done:true,day:'2026-02-30'},a.cookie,400);
+ assert.equal((await call('/stars','GET',undefined,a.cookie)).data.balances[member.id],1);
+ const once=(await call('/lists/'+chores.id+'/items','POST',{title:'One-time task',memberId:member.id,stars:2},a.cookie,201)).data.item;
+ await call('/items/'+once.id+'/complete','POST',{done:true,day},a.cookie);
+ await call('/items/'+once.id+'/complete','POST',{done:true,day:'2026-12-23'},a.cookie);
+ assert.equal((await call('/stars','GET',undefined,a.cookie)).data.balances[member.id],3);
  const grocery=(await call('/lists','POST',{name:'Test groceries',kind:'checklist'},a.cookie,201)).data.list;
  const milk=(await call('/lists/'+grocery.id+'/items','POST',{title:'Milk'},a.cookie,201)).data.item;
  await call('/items/'+milk.id+'/complete','POST',{done:true},a.cookie);
