@@ -488,3 +488,17 @@
   flex: 1;
   height: auto;
 }
+
+/* DayNest Ambient Home: retain household permissions and existing modes. */
+.display {gap:clamp(10px,1.3vw,22px)}
+.d-top {padding:clamp(12px,2vw,28px);border-radius:24px;background:#dce8d8;color:#233e30;box-shadow:0 4px 20px #233e3010}
+.d-top .d-date,.d-top .d-range {color:#344d3b}
+.d-time {font-family:Georgia,serif;font-weight:400;letter-spacing:-.045em}
+.d-top .btn,.d-top .icon-btn,.d-top .segmented {color:var(--ink)}
+.d-body {gap:clamp(10px,1.4vw,24px)}
+.d-chores {border-radius:22px;padding:clamp(12px,1.4vw,24px)}
+.d-chores h2 {font-family:Georgia,serif;font-weight:500;font-size:1.5em}
+.d-list,.d-meal-day {border-radius:14px}
+.d-night {background:#101b18;color:#a7b9a9}
+.night-time {font-family:Georgia,serif;font-weight:400}
+@media(prefers-reduced-motion:reduce){.display *, .display *::before,.display *::after{animation:none!important;transition:none!important}}
