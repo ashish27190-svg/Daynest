@@ -16,6 +16,13 @@ try{
   const login=await context.request.post(base+'/api/auth/login',{headers:{'X-Requested-With':'fetch'},data:{email:'alpha@example.test',password:'test-only-password-123'}});
   assert.equal(login.status(),200);
   const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const auditScreen=async(name)=>{
+    await page.evaluate(await (await import('node:fs/promises')).readFile(axePath,'utf8'));
+    const audit=await page.evaluate(async()=>await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}}));
+    console.log(name+' accessibility '+viewport.width,JSON.stringify(audit.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>n.target)}))));
+    assert.equal(audit.violations.filter(v=>v.impact==='critical').length,0,'Critical '+name+' accessibility violations');
+  };
+  const startTime=performance.now();
   await page.goto(base+'/#lifestyle');
   await page.getByRole('heading',{name:'My lifestyle',exact:true}).waitFor();
   await page.getByRole('button',{name:'Save daily totals',exact:true}).waitFor();
@@ -26,6 +33,8 @@ try{
   await page.getByRole('heading',{name:'Living Nest',exact:true}).waitFor();
   assert.ok(await page.locator('.dn-plant').count()>0,'Synthetic habit garden missing');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Grow horizontal overflow at '+viewport.width);
+  console.log('Grow ready ms',viewport.width,Math.round(performance.now()-startTime));
+  await auditScreen('Grow');
   await page.screenshot({path:'browser-grow-'+viewport.width+'.png',fullPage:true});
   await page.getByRole('link',{name:'Life',exact:true}).click();
   await page.getByRole('heading',{name:'Life in chapters.',exact:true}).waitFor();
@@ -41,6 +50,7 @@ try{
   await page.getByRole('heading',{name:/Annual progress/}).waitFor();
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Horizontal overflow at '+viewport.width);
   assert.deepEqual(errors,[]);
+  await auditScreen('Life');
   await page.screenshot({path:'browser-'+viewport.width+'.png',fullPage:true});
   await page.goto(base+'/#today');
   await page.getByRole('heading',{name:"Today's schedule",exact:true}).waitFor();
@@ -49,15 +59,13 @@ try{
   assert.equal(await page.locator('.dn-win').count(),3);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Today horizontal overflow at '+viewport.width);
   await page.screenshot({path:'browser-today-'+viewport.width+'.png',fullPage:true});
-  await page.evaluate(await (await import('node:fs/promises')).readFile(axePath,'utf8'));
-  const audit=await page.evaluate(async()=>await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}}));
-  console.log('Today accessibility '+viewport.width,JSON.stringify(audit.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>n.target)}))));
-  assert.equal(audit.violations.filter(v=>v.impact==='critical').length,0,'Critical Today accessibility violations');
+  await auditScreen('Today');
   await page.getByRole('heading',{name:'Day Rhythm',exact:true}).waitFor();
   await page.getByRole('link',{name:'Family',exact:true}).click();
   await page.getByRole('heading',{name:'Together at home.',exact:true}).waitFor();
   assert.equal(await page.locator('.dn-family-grid a').count(),4);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Family horizontal overflow at '+viewport.width);
+  await auditScreen('Family');
   await page.screenshot({path:'browser-family-'+viewport.width+'.png',fullPage:true});
   await page.getByRole('link',{name:'Today',exact:true}).click();
   await page.locator('.quick-input').fill('Dentist tomorrow at 5pm');
