@@ -40,6 +40,7 @@ jobs:
       - run: find src public/js -name '*.js' -print0 | xargs -0 -n1 node --check
       - run: node --input-type=module -e 'import {migrate,pool} from "./src/db.js"; await migrate(); await migrate(); await pool.end();'
       - run: npm audit --omit=dev --audit-level=moderate
+      - run: node --test test/reminder-delivery.test.mjs
       - run: node test/daynest-smoke.mjs
       - run: npm install --no-save --package-lock=false playwright@1.58.2
       - run: npx playwright install --with-deps chromium
