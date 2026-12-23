@@ -497,7 +497,12 @@ async function renderLifestylePage() {
         try{await post('/lifestyle/habits',{name:name.value.trim()});await loadHabits();}
         catch(e){toast(e.message,'error');create.disabled=false;}
       }},'Add habit');
-      add(clear(habitsRoot),h('h2',{},'My habits'),h('div',{class:'row wrap'},name,create),h('p',{class:'muted'},'Last 12 weeks · check off at your own pace.'),
+      const active=habits.filter(x=>!x.archived_at);
+      const garden=h('section',{class:'dn-garden stack'},h('h2',{},'Living Nest'),h('p',{},'Every recorded step helps your garden grow. No penalties for missed days. The garden reflects the last 12 weeks.'),active.length?h('div',{class:'dn-garden-grid'},...active.map(habit=>{
+        const count=habit.completed.length;
+        return h('article',{class:'dn-plant'},h('div',{class:'dn-plant-art','aria-hidden':'true'},h('span',{class:'dn-plant-stem'},...Array.from({length:Math.min(6,Math.ceil(count/2))},(_,i)=>h('span',{class:'dn-leaf',style:{bottom:(12+i*12)+'px'}}))),h('span',{class:'dn-pot'})),h('strong',{},habit.name),h('small',{},count+' recorded days in the last 12 weeks'));
+      })):h('p',{},'Add a habit to plant your first seed.'));
+      add(clear(habitsRoot),h('h2',{},'My habits'),h('div',{class:'row wrap'},name,create),garden,h('p',{class:'muted'},'Last 12 weeks · check off at your own pace.'),
         ...habits.map(habit=>{
           const done=habit.completed.includes(date);
           const scheduleDays=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((label,i)=>{const input=h('input',{type:'checkbox',checked:habit.weekdays.includes(i)});return {input,label:h('label',{class:'row'},input,label)};});
