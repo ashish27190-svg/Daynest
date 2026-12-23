@@ -67,15 +67,14 @@ function renderChrome() {
       { class: 'tabs' },
       [
         ['today', 'Today'],
-        ['lifestyle', 'Lifestyle'],
-        ['calendar', 'Calendar'],
-        ['chores', 'Chores'],
-        ['lists', 'Lists'],
-        ['meals', 'Meals'],
-        ['settings', 'Settings'],
-      ].map(([id, label]) => h('a', { href: `#${id}`, class: tab === id ? 'active' : '' }, label)),
+        ['calendar', 'Plan'],
+        ['family', 'Family'],
+        ['lifestyle', 'Grow'],
+        ['life', 'Life'],
+      ].map(([id, label]) => h('a', { href: `#${id}`, class: (tab === id || (id === 'family' && ['chores','lists','meals'].includes(tab))) ? 'active' : '' }, label)),
     ),
     h('span', { class: 'grow' }),
+    h('a',{class:'btn ghost',href:'#settings'},'Settings'),
     canPromptInstall() ? h('button', { class: 'btn ghost', onclick: () => promptInstall() }, '⬇ Install app') : null,
     h('a', { class: 'btn ghost hide-s', href: '/display', target: '_blank', rel: 'noopener', title: 'Open the wall display view' }, '🖥️ Display'),
     h(
@@ -413,6 +412,10 @@ async function renderTodayPage() {
 }
 
 
+function renderFamilyPage() {
+  const links=[['chores','Chores & rewards','Share responsibilities and celebrate little wins.'],['lists','Lists & groceries','Keep household essentials together.'],['meals','Meal planner','Plan meals for the days ahead.'],['calendar','Family calendar','See what everyone has planned.']];
+  add(clear(main),h('div',{class:'dn-today stack'},h('section',{class:'dn-hero stack'},h('h1',{},'Together at home.'),h('p',{},'A shared space for everyday family life.')),h('div',{class:'dn-family-grid'},...links.map(([id,title,description])=>h('a',{class:'dn-win',href:'#'+id},h('h2',{},title),h('p',{},description))))));
+}
 async function renderLifestylePage() {
   const root = h('section', { class: 'card stack' });
   add(clear(main), h('h1', {}, 'My lifestyle'), h('p', {class:'muted'}, 'Private daily records. Not shown on family displays.'), root);
@@ -551,7 +554,7 @@ async function renderLifestylePage() {
     }catch(e){if(token===resetVersion)add(clear(resetRoot),h('p',{},e.message),h('button',{class:'btn',onclick:loadReset},'Retry weekly reset'));}
   };
   day.addEventListener('change',loadReset);
-  const personal=h('section',{class:'card stack'});add(main,personal);
+  const personal=h('section',{class:'card stack',id:'dn-personal'});add(main,personal);
   let personalVersion=0;
   const loadPersonal=async()=>{
     const token=++personalVersion,date=day.value;
@@ -583,6 +586,8 @@ function route() {
   const [path, query = ''] = location.hash.slice(1).split('?');
   const [tab, section] = path.split('/');
   if (!tab || tab === 'today') renderTodayPage();
+  else if (tab === 'family') renderFamilyPage();
+  else if (tab === 'life') renderLifestylePage().then(()=>{if(currentTab()==='life')document.getElementById('dn-personal')?.scrollIntoView({block:'start'});});
   else if (tab === 'lifestyle') renderLifestylePage();
   else if (tab === 'chores') renderChoresPage();
   else if (tab === 'lists') renderListsPage(clear(main), app).then((refresh) => (pageRefresh = refresh));
