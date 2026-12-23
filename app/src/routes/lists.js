@@ -262,10 +262,11 @@ async function recordStars(list, item, done, day, userId) {
 router.post('/items/:id/complete', requireAuth, async (req, res) => {
   const { item, list } = await loadItem(req, req.params.id);
   const done = Boolean(req.body.done);
-  await recordStars(list, item, done, cleanDay(req.body.day) || new Date().toISOString().slice(0, 10), req.user.id);
+  const day = cleanDay(req.body.day);
+  if (item.repeat_days && !day) throw httpError(400, 'Which day was this chore done?');
+  if (day && (!Number.isFinite(Date.parse(day)) || new Date(day).toISOString().slice(0, 10) !== day)) throw httpError(400, 'Enter a real date.');
+  if (item.repeat_days || !done || !item.completed_at) await recordStars(list, item, done, day || new Date().toISOString().slice(0, 10), req.user.id);
   if (item.repeat_days) {
-    const day = cleanDay(req.body.day);
-    if (!day) throw httpError(400, 'Which day was this chore done?');
     if (done) {
       await query(
         'INSERT INTO list_item_completions (item_id, day, completed_by) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING',
