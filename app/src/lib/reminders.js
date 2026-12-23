@@ -5,6 +5,7 @@ import { many, query } from '../db.js';
 import { accessibleCalendars } from './access.js';
 import { choresFor } from './digest.js';
 import { sendToUser } from './push.js';
+import { deliverClaimed as deliverWithRetry } from './reminder-delivery.js';
 
 /** Records a reminder as sent. Returns true only the first time, so each reminder goes out once. */
 async function claim(userId, key) {
@@ -12,16 +13,9 @@ async function claim(userId, key) {
   return rowCount === 1;
 }
 
-// Retry on a subsequent scheduler tick when no device accepted the push.
-async function deliverClaimed(userId, key, payload) {
-  if (!(await claim(userId, key))) return false;
-  const delivered = await sendToUser(userId, payload);
-  if (delivered === 0) {
-    await query('DELETE FROM reminder_log WHERE user_id = $1 AND key = $2', [userId, key]);
-    return false;
-  }
-  return true;
-}
+const deliverClaimed = (userId,key,payload) => deliverWithRetry(userId,key,payload,{
+  claim,send:sendToUser,release:(id,k)=>query('DELETE FROM reminder_log WHERE user_id = $1 AND key = $2',[id,k])
+});
 
 const time = (date) => DateTime.fromJSDate(date).setZone(config.defaultTimezone).toLocaleString(DateTime.TIME_SIMPLE);
 
