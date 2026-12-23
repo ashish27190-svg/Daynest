@@ -20,6 +20,10 @@ try{
   await page.getByRole('button',{name:'Save daily totals',exact:true}).click();
   await page.getByText('Saved to your account.',{exact:true}).waitFor();
   await page.getByRole('heading',{name:'My habits',exact:true}).waitFor();
+  await page.getByRole('heading',{name:'Living Nest',exact:true}).waitFor();
+  assert.ok(await page.locator('.dn-plant').count()>0,'Synthetic habit garden missing');
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Grow horizontal overflow at '+viewport.width);
+  await page.screenshot({path:'browser-grow-'+viewport.width+'.png',fullPage:true});
   await page.getByRole('link',{name:'Life',exact:true}).click();
   await page.getByRole('heading',{name:'Life in chapters.',exact:true}).waitFor();
   await page.getByLabel('Record date').waitFor();
