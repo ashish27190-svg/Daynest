@@ -39,6 +39,13 @@ try{
   assert.equal(await page.locator('.dn-win').count(),3);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Today horizontal overflow at '+viewport.width);
   await page.screenshot({path:'browser-today-'+viewport.width+'.png',fullPage:true});
+  await page.getByRole('heading',{name:'Day Rhythm',exact:true}).waitFor();
+  await page.getByRole('link',{name:'Family',exact:true}).click();
+  await page.getByRole('heading',{name:'Together at home.',exact:true}).waitFor();
+  assert.equal(await page.locator('.dn-family-grid a').count(),4);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Family horizontal overflow at '+viewport.width);
+  await page.screenshot({path:'browser-family-'+viewport.width+'.png',fullPage:true});
+  await page.getByRole('link',{name:'Today',exact:true}).click();
   await page.locator('.quick-input').fill('Dentist tomorrow at 5pm');
   await page.getByRole('button',{name:'Review & save',exact:true}).click();
   await page.getByPlaceholder('What’s happening?').waitFor();
