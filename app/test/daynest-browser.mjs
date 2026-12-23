@@ -20,6 +20,9 @@ try{
   await page.getByRole('button',{name:'Save daily totals',exact:true}).click();
   await page.getByText('Saved to your account.',{exact:true}).waitFor();
   await page.getByRole('heading',{name:'My habits',exact:true}).waitFor();
+  await page.getByRole('link',{name:'Life',exact:true}).click();
+  await page.getByRole('heading',{name:'Life in chapters.',exact:true}).waitFor();
+  await page.getByLabel('Record date').waitFor();
   await page.getByRole('heading',{name:'Weekly reset',exact:true}).waitFor();
   await page.getByRole('heading',{name:'Vision board',exact:true}).waitFor();
   await page.getByRole('textbox',{name:'Private journal',exact:true}).fill('Synthetic browser reflection');
