@@ -60,7 +60,11 @@ jobs:
       - name: Encrypted backup round trip (synthetic only)
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y age rclone postgresql-client-17
+          sudo apt-get install -y age rclone
+          mkdir -p /tmp/daynest-bin
+          printf '#!/bin/sh\nexec docker run --rm --network host postgres:17 pg_dump "$@"\n' > /tmp/daynest-bin/pg_dump
+          chmod +x /tmp/daynest-bin/pg_dump
+          export PATH="/tmp/daynest-bin:$PATH"
           umask 077
           work=$(mktemp -d)
           trap 'rm -rf "$work"' EXIT
@@ -76,4 +80,4 @@ jobs:
           age -d -i "$work/key" -o "$work/restored.dump" "${files[0]}"
           docker run --rm --network host -e PGPASSWORD=test-only-password postgres:17 createdb -h localhost -U postgres daynest_encrypted_restore
           docker run --rm -i --network host -e PGPASSWORD=test-only-password postgres:17 pg_restore -h localhost -U postgres -d daynest_encrypted_restore --exit-on-error < "$work/restored.dump"
-          test "$(psql "$DATABASE_URL" -Atc 'SELECT count(*) FROM users')" = "$(psql "${DATABASE_URL%/*}/daynest_encrypted_restore" -Atc 'SELECT count(*) FROM users')"
+          test "$(docker run --rm --network host postgres:17 psql "$DATABASE_URL" -Atc 'SELECT count(*) FROM users')" = "$(docker run --rm --network host postgres:17 psql "${DATABASE_URL%/*}/daynest_encrypted_restore" -Atc 'SELECT count(*) FROM users')"
