@@ -371,7 +371,8 @@ async function renderChoresPage() {
 
 
 async function renderTodayPage() {
-  const root = h('div', { class: 'stack' });
+  const root = h('div', { class: 'stack dn-today' });
+  const wins = h('section', {class:'dn-wins stack'}, h('h2',{},'Little wins'),h('p',{class:'muted'},'Loading your progress…'));
   const schedule = h('section', { class: 'card stack' });
   const summary = h('section', { class: 'card stack' });
   const refresh = async () => {
@@ -395,10 +396,20 @@ async function renderTodayPage() {
     h('a', { class: 'btn', href: '#lists' }, 'Lists & groceries'),
     h('a', { class: 'btn', href: '#meals' }, 'Meal planner'),
     h('a', { class: 'btn', href: '#calendar' }, 'Full calendar')));
-  add(root, h('div', { class: 'card stack' }, h('p', { class: 'muted' }, fmtDate(new Date())), h('h1', {}, 'Hello, ' + state.user.name), h('p', {}, 'Better days. Together.')), quickAddBar(() => ({ ...eventContext(refresh), onChange: refresh }), extra => openEventEditor({ ...eventContext(refresh), ...extra })), schedule, summary);
+  const loadWins = async () => {
+    try {
+      const date=ymd(new Date());
+      const [{daily},{goals},{habits}]=await Promise.all([get('/lifestyle/daily/'+date),get('/lifestyle/goals'),get('/lifestyle/habits/'+date)]);
+      const scheduled=habits.filter(x=>!x.archived_at && (!x.weekdays || x.weekdays.includes(new Date().getDay())));
+      const done=scheduled.filter(x=>x.completed.includes(date)).length;
+      const tile=(name,value,max,unit,kind)=>h('a',{class:'dn-win dn-win-'+kind,href:'#lifestyle'},h('span',{class:'dn-win-art','aria-hidden':'true'},kind==='water'?'◒':kind==='read'?'▥':'◎'),h('strong',{},name),h('span',{},value==null?'Not recorded':value+' '+unit),max>0?h('progress',{max,value:Math.min(max,value||0),'aria-label':name+' progress'}):null);
+      add(clear(wins),h('h2',{},'Little wins'),h('div',{class:'dn-win-grid'},tile('Hydration',daily.water_ml,goals.water_ml,'ml','water'),tile('Reading',daily.reading_minutes,goals.reading_minutes,'min','read'),tile('Habits',done,scheduled.length,'done','habit')));
+    }catch(e){add(clear(wins),h('h2',{},'Little wins'),h('p',{class:'muted'},'Progress unavailable.'),h('button',{class:'btn',onclick:loadWins},'Retry'));}
+  };
+  add(root, h('div', { class: 'dn-hero stack' }, h('p', { class: 'dn-eyebrow' }, fmtDate(new Date())), h('h1', {}, 'Make today yours.'), h('p', {}, 'Hello, ' + state.user.name + '. A little progress, a little togetherness.'),h('a',{class:'btn',href:'#calendar'},'Plan your day')), wins, quickAddBar(() => ({ ...eventContext(refresh), onChange: refresh }), extra => openEventEditor({ ...eventContext(refresh), ...extra })), schedule, summary);
   add(clear(main), root);
-  pageRefresh = refresh;
-  await refresh();
+  pageRefresh = () => Promise.all([refresh(),loadWins()]);
+  await pageRefresh();
 }
 
 
