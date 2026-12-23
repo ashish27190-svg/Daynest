@@ -429,10 +429,11 @@ async function renderLifestylePage() {
   add(clear(main),heading,root);
   root.hidden=lifeMode;
   const day = h('input', {type:'date', value:ymd(new Date()), 'aria-label':'Record date'});
+  if(lifeMode)add(heading,day);
   let version=0;
   const refresh=async()=>{
     const token=++version, date=day.value;
-    add(clear(root), day, h('p',{},'Loading…'));
+    add(clear(root), lifeMode?null:day, h('p',{},'Loading…'));
     try {
       const [{daily},{goals}]=await Promise.all([get('/lifestyle/daily/'+encodeURIComponent(date)),get('/lifestyle/goals')]);
       if(token!==version)return;
@@ -474,10 +475,10 @@ async function renderLifestylePage() {
       const adjust=(input,delta,max)=>{input.value=Math.max(0,Math.min(max,(Number(input.value)||0)+delta));draw();status.textContent='Unsaved changes';};
       for(const input of [water,reading])input.addEventListener('input',()=>{draw();status.textContent='Unsaved changes';});
       draw();
-      add(clear(root),day,h('div',{class:'dn-lifestyle-grid'},
+      add(clear(root),lifeMode?null:day,h('div',{class:'dn-lifestyle-grid'},
         h('section',{class:'dn-lifestyle-tile'},h('h2',{},'Hydration'),glass,waterLabel,waterMeter,h('small',{class:'muted'},goals.water_ml?'Your goal: '+goals.water_ml+' ml':'Illustrative reference: 2,000 ml'),h('label',{class:'field'},'Water (ml)',water),h('div',{class:'row wrap'},h('button',{class:'btn',onclick:()=>adjust(water,-250,20000)},'−250 ml'),h('button',{class:'btn',onclick:()=>adjust(water,250,20000)},'+250 ml'),h('button',{class:'btn',onclick:()=>adjust(water,500,20000)},'+500 ml'))),
         h('section',{class:'dn-lifestyle-tile'},h('h2',{},'Reading'),shelf,readingLabel,readingMeter,h('small',{class:'muted'},goals.reading_minutes?'Your goal: '+goals.reading_minutes+' minutes':'Illustrative reference: 20 minutes'),h('label',{class:'field'},'Reading (minutes)',reading),h('div',{class:'row wrap'},h('button',{class:'btn',onclick:()=>adjust(reading,-10,1440)},'−10 min'),h('button',{class:'btn',onclick:()=>adjust(reading,10,1440)},'+10 min'),h('button',{class:'btn',onclick:()=>adjust(reading,20,1440)},'+20 min')))),save,status,wellbeing);
-    }catch(e){if(token===version)add(clear(root),day,h('p',{class:'error-text'},e.message),h('button',{class:'btn',onclick:refresh},'Retry'));}
+    }catch(e){if(token===version)add(clear(root),lifeMode?null:day,h('p',{class:'error-text'},e.message),h('button',{class:'btn',onclick:refresh},'Retry'));}
   };
   day.addEventListener('change',refresh);
   const habitsRoot=h('section',{class:'card stack'});
