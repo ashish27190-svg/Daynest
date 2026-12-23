@@ -52,3 +52,11 @@ jobs:
         env:
           DATABASE_URL: postgres://postgres:test-only-password@localhost:5432/daynest_restored
         run: node test/daynest-recovery.mjs
+      - run: npm install --no-save --package-lock=false playwright@1.58.2
+      - run: npx playwright install --with-deps chromium
+      - run: node test/daynest-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: daynest-v03-screenshots
+          path: app/browser-*.png
