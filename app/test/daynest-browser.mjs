@@ -73,6 +73,23 @@ try{
   await page.getByPlaceholder('What’s happening?').waitFor();
   assert.match(await page.getByPlaceholder('What’s happening?').inputValue(),/Dentist/i);
   assert.deepEqual(errors,[]);
+  const created=await context.request.post(base+'/api/displays',{headers:{'X-Requested-With':'fetch'},data:{name:'Synthetic Ambient Home',settings:{allowEditing:false,showChores:true,showMeals:true,showLists:true}}});
+  assert.equal(created.status(),201);
+  const display=await created.json();
+  const wall=await browser.newContext({viewport});
+  try{
+    const screen=await wall.newPage();
+    await screen.goto(base+'/display#token='+encodeURIComponent(display.token));
+    await screen.locator('.d-time').waitFor();
+    await screen.locator('.d-calendar').waitFor();
+    assert.equal(await screen.getByRole('button',{name:'+ Event',exact:true}).count(),0);
+    assert.ok(await screen.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Ambient Home overflow');
+    assert.equal(await screen.getByRole('heading',{name:'Private journal',exact:true}).count(),0);
+    await screen.screenshot({path:'browser-wall-'+viewport.width+'.png',fullPage:true});
+  }finally{
+    await wall.close();
+    await context.request.delete(base+'/api/displays/'+display.display.id,{headers:{'X-Requested-With':'fetch'}});
+  }
   await context.close();
  }
  console.log('Mobile, tablet and desktop lifestyle browser checks passed');
