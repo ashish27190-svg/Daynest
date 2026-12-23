@@ -1,5 +1,8 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url);
+const axePath=require.resolve('axe-core/axe.min.js');
 import {spawn} from 'node:child_process';
 import {setTimeout as delay} from 'node:timers/promises';
 const base='http://localhost:3000';
@@ -46,6 +49,10 @@ try{
   assert.equal(await page.locator('.dn-win').count(),3);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Today horizontal overflow at '+viewport.width);
   await page.screenshot({path:'browser-today-'+viewport.width+'.png',fullPage:true});
+  await page.addScriptTag({path:axePath});
+  const audit=await page.evaluate(async()=>await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}}));
+  console.log('Today accessibility '+viewport.width,JSON.stringify(audit.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>n.target)}))));
+  assert.equal(audit.violations.filter(v=>v.impact==='critical').length,0,'Critical Today accessibility violations');
   await page.getByRole('heading',{name:'Day Rhythm',exact:true}).waitFor();
   await page.getByRole('link',{name:'Family',exact:true}).click();
   await page.getByRole('heading',{name:'Together at home.',exact:true}).waitFor();
