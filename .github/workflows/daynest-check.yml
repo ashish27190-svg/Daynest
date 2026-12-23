@@ -57,3 +57,23 @@ jobs:
           docker run --rm -i --network host -e PGPASSWORD=test-only-password postgres:17 pg_restore -h localhost -U postgres -d daynest_restore --exit-on-error < /tmp/daynest-test.dump
           node test/daynest-restore.mjs
           rm /tmp/daynest-test.dump
+      - name: Encrypted backup round trip (synthetic only)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y age rclone postgresql-client-17
+          umask 077
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          age-keygen -o "$work/key" 2>/dev/null
+          export AGE_RECIPIENT=$(age-keygen -y "$work/key")
+          export RCLONE_CONFIG="$work/rclone.conf"
+          printf '[testlocal]\ntype = local\n' > "$RCLONE_CONFIG"
+          mkdir "$work/destination"
+          export BACKUP_REMOTE="testlocal:$work/destination"
+          bash ../ops/backup.sh
+          files=("$work"/destination/*.dump.age)
+          test "${#files[@]}" -eq 1
+          age -d -i "$work/key" -o "$work/restored.dump" "${files[0]}"
+          docker run --rm --network host -e PGPASSWORD=test-only-password postgres:17 createdb -h localhost -U postgres daynest_encrypted_restore
+          docker run --rm -i --network host -e PGPASSWORD=test-only-password postgres:17 pg_restore -h localhost -U postgres -d daynest_encrypted_restore --exit-on-error < "$work/restored.dump"
+          test "$(psql "$DATABASE_URL" -Atc 'SELECT count(*) FROM users')" = "$(psql "${DATABASE_URL%/*}/daynest_encrypted_restore" -Atc 'SELECT count(*) FROM users')"
