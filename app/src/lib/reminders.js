@@ -12,6 +12,17 @@ async function claim(userId, key) {
   return rowCount === 1;
 }
 
+// Retry on a subsequent scheduler tick when no device accepted the push.
+async function deliverClaimed(userId, key, payload) {
+  if (!(await claim(userId, key))) return false;
+  const delivered = await sendToUser(userId, payload);
+  if (delivered === 0) {
+    await query('DELETE FROM reminder_log WHERE user_id = $1 AND key = $2', [userId, key]);
+    return false;
+  }
+  return true;
+}
+
 const time = (date) => DateTime.fromJSDate(date).setZone(config.defaultTimezone).toLocaleString(DateTime.TIME_SIMPLE);
 
 async function remindUser(user, now, local) {
@@ -26,9 +37,8 @@ async function remindUser(user, now, local) {
       if (ev.allDay) continue;
       const start = new Date(ev.start);
       if (start <= now || start.getTime() - lead > now.getTime()) continue;
-      if (!(await claim(user.id, `event:${ev.id}`))) continue;
       const minutes = Math.max(1, Math.round((start - now) / 60000));
-      await sendToUser(user.id, {
+      await deliverClaimed(user.id, `event:${ev.id}`, {
         title: ev.title || 'Event',
         body: `${time(start)} · in ${minutes} min${ev.location ? ` · ${ev.location}` : ''}`,
         url: '/#calendar',
@@ -44,8 +54,8 @@ async function remindUser(user, now, local) {
     const events = (await listOccurrences(ids, dayStart.toJSDate(), dayStart.plus({ days: 1 }).toJSDate())).filter(
       (ev) => ev.allDay && ev.start <= today && ev.end > today,
     );
-    if (events.length && (await claim(user.id, `allday:${today}`))) {
-      await sendToUser(user.id, {
+    if (events.length) {
+      await deliverClaimed(user.id, `allday:${today}`, {
         title: events.length === 1 ? `Today: ${events[0].title}` : `Today: ${events.length} all-day events`,
         body: events.map((e) => e.title).join(' · '),
         url: '/#calendar',
@@ -58,9 +68,9 @@ async function remindUser(user, now, local) {
   const hour = user.remind_chores_hour;
   if (hour !== null && hour !== undefined && local.hour >= hour && local.hour < hour + 2) {
     const open = await choresFor(user.id, local.startOf('day'));
-    if (open.length && (await claim(user.id, `chores:${today}`))) {
+    if (open.length) {
       const titles = open.slice(0, 4).map((c) => (c.member_name ? `${c.member_name}: ${c.title}` : c.title));
-      await sendToUser(user.id, {
+      await deliverClaimed(user.id, `chores:${today}`, {
         title: `${open.length} chore${open.length === 1 ? '' : 's'} left today`,
         body: titles.join(' · ') + (open.length > 4 ? ' …' : ''),
         url: '/#chores',
