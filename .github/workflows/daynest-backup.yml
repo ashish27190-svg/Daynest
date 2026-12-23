@@ -1,0 +1,39 @@
+name: DayNest encrypted backup
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: daynest-private-backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    if: github.ref == 'refs/heads/daynest-operations'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: daynest-backup
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install backup tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y age rclone
+          mkdir -p /tmp/daynest-bin
+          printf '#!/bin/sh\nexec docker run --rm --network host postgres:17 pg_dump "$@"\n' > /tmp/daynest-bin/pg_dump
+          chmod +x /tmp/daynest-bin/pg_dump
+          echo /tmp/daynest-bin >> "$GITHUB_PATH"
+      - name: Encrypt and upload
+        env:
+          DATABASE_URL: ${{ secrets.DAYNEST_DATABASE_URL }}
+          AGE_RECIPIENT: ${{ vars.DAYNEST_AGE_RECIPIENT }}
+          DRIVE_CONFIG: ${{ secrets.DAYNEST_RCLONE_CONFIG }}
+          BACKUP_REMOTE: ${{ vars.DAYNEST_BACKUP_REMOTE }}
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${DRIVE_CONFIG:?Missing Drive configuration}"
+          export RCLONE_CONFIG=$(mktemp)
+          trap 'rm -f "$RCLONE_CONFIG"' EXIT
+          printf '%s' "$DRIVE_CONFIG" > "$RCLONE_CONFIG"
+          unset DRIVE_CONFIG
+          bash ops/backup.sh
