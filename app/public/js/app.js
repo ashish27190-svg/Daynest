@@ -423,8 +423,11 @@ function renderFamilyPage() {
   add(clear(main),h('div',{class:'dn-today stack'},h('section',{class:'dn-hero stack'},h('h1',{},'Together at home.'),h('p',{},'A shared space for everyday family life.')),h('div',{class:'dn-family-grid'},...links.map(([id,title,description])=>h('a',{class:'dn-win',href:'#'+id},h('h2',{},title),h('p',{},description))))));
 }
 async function renderLifestylePage() {
-  const root = h('section', { class: 'card stack' });
-  add(clear(main), h('h1', {}, 'My lifestyle'), h('p', {class:'muted'}, 'Private daily records. Not shown on family displays.'), root);
+  const lifeMode=currentTab()==='life';
+  const root = h('section', { class: 'card stack dn-growth' });
+  const heading=h('section',{class:'dn-hero stack'},h('p',{class:'dn-eyebrow'},lifeMode?'Life · Private space':'Grow · Personal studio'),h('h1',{},lifeMode?'Life in chapters.':'My lifestyle'),h('p',{},lifeMode?'Make room for reflection and the things that matter.':'Small steps, at your own pace.'),h('p',{},'Private daily records. Not shown on family displays.'));
+  add(clear(main),heading,root);
+  root.hidden=lifeMode;
   const day = h('input', {type:'date', value:ymd(new Date()), 'aria-label':'Record date'});
   let version=0;
   const refresh=async()=>{
@@ -478,7 +481,7 @@ async function renderLifestylePage() {
   };
   day.addEventListener('change',refresh);
   const habitsRoot=h('section',{class:'card stack'});
-  add(main,habitsRoot);
+  add(main,habitsRoot);habitsRoot.hidden=lifeMode;
   let habitVersion=0;
   const loadHabits=async()=>{
     const token=++habitVersion,date=day.value;
@@ -514,7 +517,7 @@ async function renderLifestylePage() {
   };
   day.addEventListener('change',loadHabits);
   const review=h('section',{class:'card stack'});
-  add(main,review);
+  add(main,review);review.hidden=lifeMode;
   let reviewVersion=0;
   const loadReview=async()=>{
     const token=++reviewVersion,date=day.value;
@@ -541,7 +544,7 @@ async function renderLifestylePage() {
   };
   day.addEventListener('change',loadReview);
   const resetRoot=h('section',{class:'card stack'});
-  add(main,resetRoot);
+  add(main,resetRoot);resetRoot.hidden=!lifeMode;
   let resetVersion=0;
   const loadReset=async()=>{
     const token=++resetVersion,selected=parseYmd(day.value),week=ymd(addDays(selected,-((selected.getDay()+6)%7)));
@@ -560,7 +563,7 @@ async function renderLifestylePage() {
     }catch(e){if(token===resetVersion)add(clear(resetRoot),h('p',{},e.message),h('button',{class:'btn',onclick:loadReset},'Retry weekly reset'));}
   };
   day.addEventListener('change',loadReset);
-  const personal=h('section',{class:'card stack',id:'dn-personal'});add(main,personal);
+  const personal=h('section',{class:'card stack',id:'dn-personal'});add(main,personal);personal.hidden=!lifeMode;
   let personalVersion=0;
   const loadPersonal=async()=>{
     const token=++personalVersion,date=day.value;
@@ -593,7 +596,7 @@ function route() {
   const [tab, section] = path.split('/');
   if (!tab || tab === 'today') renderTodayPage();
   else if (tab === 'family') renderFamilyPage();
-  else if (tab === 'life') renderLifestylePage().then(()=>{if(currentTab()==='life')document.getElementById('dn-personal')?.scrollIntoView({block:'start'});});
+  else if (tab === 'life') renderLifestylePage();
   else if (tab === 'lifestyle') renderLifestylePage();
   else if (tab === 'chores') renderChoresPage();
   else if (tab === 'lists') renderListsPage(clear(main), app).then((refresh) => (pageRefresh = refresh));
