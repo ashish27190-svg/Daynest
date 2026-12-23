@@ -1461,3 +1461,13 @@
 .dn-win progress {width:100%;accent-color:currentColor}
 .dn-win:focus-visible,.dn-hero a:focus-visible {outline:3px solid currentColor;outline-offset:3px}
 @media(max-width:480px){.dn-today{gap:16px}.dn-win-grid{gap:7px}.dn-win{padding:10px;min-height:130px;font-size:12px}.dn-win-art{font-size:30px}}
+
+.dn-family-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.dn-family-grid .dn-win{justify-content:center;min-height:150px}
+.dn-family-grid .dn-win:nth-child(2){background:#eee2ce;color:#59432e}
+.dn-family-grid .dn-win:nth-child(3){background:#eedfd8;color:#624439}
+.dn-family-grid .dn-win:nth-child(4){background:#e0eaf0;color:#284654}
+.dn-family-grid h2{font-size:clamp(16px,2vw,24px);margin:0}
+.dn-family-grid p{margin:0;overflow-wrap:anywhere}
+@media(max-width:480px){.dn-family-grid{gap:8px}.dn-family-grid .dn-win{min-height:120px}}
+.dn-rhythm{display:grid;gap:8px}.dn-rhythm-track{position:relative;height:32px;border-radius:8px;background:#e5e9e2;overflow:hidden}.dn-rhythm-block{position:absolute;top:5px;bottom:5px;border-radius:4px;min-width:2px;background:#52745e}.dn-rhythm-labels{display:flex;justify-content:space-between;font-size:11px;color:inherit}
